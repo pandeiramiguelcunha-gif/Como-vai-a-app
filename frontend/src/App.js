@@ -617,6 +617,11 @@ const TrabalhadorDashboard = ({ stats, vagasDestaque }) => {
         </div>
       </div>
 
+      {/* Vagas em Destaque */}
+      {vagasDestaque.length > 0 && (
+        <VagasDestaqueSection vagas={vagasDestaque} />
+      )}
+
       {/* Modals */}
       {showBancoTalentos && (
         <BancoTalentosModal 
