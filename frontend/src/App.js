@@ -739,7 +739,7 @@ const EmpresarioDashboard = ({ stats }) => {
               </div>
             </button>
             <button 
-              onClick={() => alert('Funcionalidade de Relatórios em desenvolvimento')}
+              onClick={() => setShowRelatorios(true)}
               className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-orange-400 hover:bg-orange-50 transition-all"
             >
               <div className="text-center">
