@@ -473,6 +473,39 @@ const Dashboard = () => {
               <span className="text-sm text-gray-600">
                 {user?.tipo === 'trabalhador' ? '👷' : '🏢'} {user?.nome}
               </span>
+              
+              {/* Ações rápidas no header */}
+              <div className="flex items-center space-x-3">
+                <button
+                  onClick={() => window.dashboardActions?.showEditarPerfil?.(true)}
+                  className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-full transition-colors"
+                  title="Editar Perfil"
+                >
+                  👤
+                </button>
+                <button
+                  onClick={() => window.dashboardActions?.showBuscarVagas?.(true)}
+                  className="p-2 text-gray-600 hover:text-green-600 hover:bg-green-50 rounded-full transition-colors"
+                  title="Buscar Vagas"
+                >
+                  🔍
+                </button>
+                <button
+                  onClick={() => window.dashboardActions?.showRelatorios?.(true)}
+                  className="p-2 text-gray-600 hover:text-purple-600 hover:bg-purple-50 rounded-full transition-colors"
+                  title="Relatórios"
+                >
+                  📊
+                </button>
+                <button
+                  onClick={() => window.dashboardActions?.showEstatisticas?.(true)}
+                  className="p-2 text-gray-600 hover:text-orange-600 hover:bg-orange-50 rounded-full transition-colors"
+                  title="Estatísticas"
+                >
+                  📈
+                </button>
+              </div>
+              
               <button
                 onClick={logout}
                 className="text-sm text-red-600 hover:text-red-800"
