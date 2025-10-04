@@ -1009,14 +1009,10 @@ export const RelatoriosModal = ({ tipo, onClose }) => {
               </div>
             )}
 
-            {/* Gráfico Mockado */}
+            {/* Gráfico de Atividade */}
             <div className="bg-white border border-gray-200 p-6 rounded-lg">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">📈 Atividade nos Últimos Meses</h3>
-              <div className="text-center py-8 text-gray-500">
-                <span className="text-4xl">📊</span>
-                <p className="mt-2">Gráfico de atividade será implementado em breve</p>
-                <p className="text-sm">Mostrará tendências de candidaturas, views e contatos</p>
-              </div>
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">📈 Atividade nos Últimos 6 Meses</h3>
+              <GraficoAtividade tipo={tipo} dados={relatorios} />
             </div>
           </div>
         )}
