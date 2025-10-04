@@ -273,24 +273,27 @@ export const EditarPerfilModal = ({ tipo, onClose }) => {
               </div>
             )}
           </div>
-        )}
-
+        
         {/* Botões */}
         <div className="flex space-x-4 mt-8">
           <button
+            type="button"
             onClick={onClose}
             className="flex-1 px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
           >
             Cancelar
           </button>
           <button
-            onClick={handleSave}
+            type="submit"
             disabled={saving}
             className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
           >
             {saving ? 'Salvando...' : 'Salvar Alterações'}
           </button>
         </div>
+        
+        </form>
+        )}
       </div>
     </div>
   );
