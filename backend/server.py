@@ -731,8 +731,6 @@ async def buscar_empresarios(
     limit: Optional[int] = 20
 ):
     """Buscar empresários com filtros"""
-    pipeline = []
-    
     # Filtro base
     match_filter = {}
     
@@ -742,32 +740,41 @@ async def buscar_empresarios(
     if tamanho_empresa:
         match_filter["tamanho_empresa"] = tamanho_empresa
     
-    if match_filter:
-        pipeline.append({"$match": match_filter})
+    # Buscar perfis de empresários
+    perfis = await db.perfis_empresario.find(match_filter).to_list(limit or 100)
     
-    # Join com usuários
-    pipeline.append({
-        "$lookup": {
-            "from": "usuarios",
-            "localField": "usuario_id",
-            "foreignField": "id",
-            "as": "usuario"
-        }
-    })
+    # Buscar dados dos usuários
+    result = []
+    for perfil in perfis:
+        usuario = await db.usuarios.find_one({"id": perfil["usuario_id"], "ativo": True})
+        if usuario:
+            # Filtro por país se especificado
+            if pais_id and usuario["pais_id"] != pais_id:
+                continue
+                
+            # Remover campos sensíveis do usuário
+            usuario_safe = {
+                "id": usuario["id"],
+                "nome": usuario["nome"],
+                "telefone": usuario["telefone"],
+                "pais_id": usuario["pais_id"],
+                "tipo": usuario["tipo"]
+            }
+            
+            # Combinar dados do perfil com dados do usuário
+            empresario = {
+                "perfil_id": perfil["id"],
+                "usuario": usuario_safe,
+                "nome_empresa": perfil["nome_empresa"],
+                "setor": perfil["setor"],
+                "descricao_empresa": perfil["descricao_empresa"],
+                "website": perfil.get("website", ""),
+                "tamanho_empresa": perfil.get("tamanho_empresa", ""),
+                "ano_fundacao": perfil.get("ano_fundacao")
+            }
+            result.append(empresario)
     
-    pipeline.append({"$unwind": "$usuario"})
-    
-    # Filtro por país se especificado
-    if pais_id:
-        pipeline.append({"$match": {"usuario.pais_id": pais_id}})
-    
-    # Limitar resultados
-    if limit:
-        pipeline.append({"$limit": limit})
-    
-    empresarios = await db.perfis_empresario.aggregate(pipeline).to_list(limit or 100)
-    
-    return empresarios
+    return result
 
 
 # ==================== STATS ROUTES ====================
