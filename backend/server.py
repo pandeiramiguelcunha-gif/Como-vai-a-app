@@ -1055,7 +1055,7 @@ async def buscar_banco_talentos(
             "disponibilidade": perfil["disponibilidade"],
             "salario_minimo": perfil.get("salario_minimo"),
             "habilidades": perfil.get("habilidades", []),
-            "visualizacoes": perfil["visualizacoes"] + 1,
+            "visualizacoes": perfil.get("visualizacoes", 0) + 1,
             "contactos_recebidos": perfil.get("contactos_recebidos", 0)
         }
         
