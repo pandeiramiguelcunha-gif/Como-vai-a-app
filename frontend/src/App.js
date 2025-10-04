@@ -334,6 +334,11 @@ const AuthPage = () => {
           </button>
         </form>
 
+        {/* Modal de Estatísticas */}
+        {showEstatisticas && (
+          <EstatisticasModal onClose={() => setShowEstatisticas(false)} />
+        )}
+
         {/* Destaques da Plataforma */}
         <div className="mt-6 space-y-4">
           {/* Banco de Talentos Info */}
