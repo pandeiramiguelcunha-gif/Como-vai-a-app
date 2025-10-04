@@ -34,13 +34,57 @@ export const EditarPerfilModal = ({ tipo, onClose }) => {
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = async (e) => {
+    e.preventDefault();
     setSaving(true);
     try {
-      // Salvar perfil
-      alert('Funcionalidade de salvar perfil será implementada em breve!');
+      const formData = new FormData(e.target.closest('form'));
+      const data = Object.fromEntries(formData.entries());
+      
+      // Preparar dados específicos por tipo
+      if (tipo === 'trabalhador') {
+        const profissaoIds = Array.from(
+          e.target.closest('form').querySelectorAll('input[type="checkbox"]:checked')
+        ).map(cb => cb.value).filter(v => v);
+        
+        const perfilData = {
+          profissao_ids: profissaoIds,
+          experiencia_anos: parseInt(data.experiencia_anos) || 0,
+          descricao: data.descricao || '',
+          disponibilidade: data.disponibilidade || 'imediata',
+          salario_minimo: parseFloat(data.salario_minimo) || null,
+          habilidades: data.habilidades ? data.habilidades.split(',').map(h => h.trim()) : []
+        };
+        
+        await axios.put(`${API}/perfil/trabalhador/me`, perfilData);
+      } else {
+        const perfilData = {
+          nome_empresa: data.nome_empresa,
+          setor: data.setor,
+          descricao_empresa: data.descricao_empresa || '',
+          website: data.website || '',
+          tamanho_empresa: data.tamanho_empresa || '',
+          ano_fundacao: parseInt(data.ano_fundacao) || null
+        };
+        
+        await axios.put(`${API}/perfil/empresario/me`, perfilData);
+      }
+      
+      // Atualizar dados básicos do usuário
+      const userData = {
+        nome: data.nome,
+        telefone: data.telefone,
+        pais_id: data.pais_id
+      };
+      
+      await axios.put(`${API}/usuarios/me`, userData);
+      
+      alert('Perfil atualizado com sucesso!');
+      onClose();
+      window.location.reload(); // Refresh para mostrar dados atualizados
     } catch (error) {
       console.error('Erro ao salvar:', error);
+      alert('Erro ao salvar perfil: ' + (error.response?.data?.detail || error.message));
     } finally {
       setSaving(false);
     }
