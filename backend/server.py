@@ -26,7 +26,7 @@ db = client[os.environ['DB_NAME']]
 # JWT Configuration
 SECRET_KEY = os.environ.get('SECRET_KEY', 'pmc-vagas-secret-key-2025')
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+ACCESS_TOKEN_EXPIRE_MINUTES = 1440  # 24 horas em vez de 30 minutos
 
 # Security
 security = HTTPBearer()
