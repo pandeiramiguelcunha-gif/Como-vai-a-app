@@ -700,31 +700,44 @@ const EmpresarioDashboard = ({ stats }) => {
         <div className="px-4 py-5 sm:p-6">
           <h3 className="text-lg font-medium text-gray-900 mb-4">⚡ Ações Rápidas</h3>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <button className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 hover:bg-blue-50">
+            <button 
+              onClick={() => alert('Funcionalidade de Perfil Empresa em desenvolvimento')}
+              className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-all"
+            >
               <div className="text-center">
                 <span className="text-2xl">🏢</span>
                 <p className="mt-2 text-sm font-medium text-gray-700">Perfil Empresa</p>
+                <p className="text-xs text-gray-500">Configure dados da empresa</p>
               </div>
             </button>
-            <button className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-green-400 hover:bg-green-50">
+            <button 
+              onClick={() => alert('Funcionalidade de Criar Vaga em desenvolvimento')}
+              className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-green-400 hover:bg-green-50 transition-all"
+            >
               <div className="text-center">
                 <span className="text-2xl">📝</span>
                 <p className="mt-2 text-sm font-medium text-gray-700">Criar Vaga</p>
+                <p className="text-xs text-gray-500">Publique novas oportunidades</p>
               </div>
             </button>
             <button 
               onClick={() => setShowBusca(true)}
-              className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-purple-400 hover:bg-purple-50"
+              className="p-4 border-2 border-solid border-purple-400 bg-purple-50 rounded-lg hover:bg-purple-100 transition-all"
             >
               <div className="text-center">
                 <span className="text-2xl">🚀</span>
-                <p className="mt-2 text-sm font-medium text-gray-700">Banco Talentos</p>
+                <p className="mt-2 text-sm font-medium text-purple-700">Banco Talentos</p>
+                <p className="text-xs text-purple-600">Busque profissionais agora!</p>
               </div>
             </button>
-            <button className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-orange-400 hover:bg-orange-50">
+            <button 
+              onClick={() => alert('Funcionalidade de Relatórios em desenvolvimento')}
+              className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-orange-400 hover:bg-orange-50 transition-all"
+            >
               <div className="text-center">
                 <span className="text-2xl">📊</span>
                 <p className="mt-2 text-sm font-medium text-gray-700">Relatórios</p>
+                <p className="text-xs text-gray-500">Analise seu desempenho</p>
               </div>
             </button>
           </div>
