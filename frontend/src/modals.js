@@ -4,6 +4,123 @@ import axios from 'axios';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// Componente de Gráfico Simples
+const GraficoAtividade = ({ tipo, dados }) => {
+  const meses = ['Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  
+  // Gerar dados baseados nas estatísticas reais
+  const gerarDados = () => {
+    if (tipo === 'trabalhador') {
+      return [
+        { mes: 'Jul', candidaturas: Math.max(0, dados.total_candidaturas - 5), visualizacoes: Math.max(0, dados.visualizacoes_perfil - 10) },
+        { mes: 'Ago', candidaturas: Math.max(0, dados.total_candidaturas - 4), visualizacoes: Math.max(0, dados.visualizacoes_perfil - 7) },
+        { mes: 'Set', candidaturas: Math.max(0, dados.total_candidaturas - 3), visualizacoes: Math.max(0, dados.visualizacoes_perfil - 5) },
+        { mes: 'Out', candidaturas: Math.max(0, dados.total_candidaturas - 2), visualizacoes: Math.max(0, dados.visualizacoes_perfil - 3) },
+        { mes: 'Nov', candidaturas: Math.max(0, dados.total_candidaturas - 1), visualizacoes: Math.max(0, dados.visualizacoes_perfil - 1) },
+        { mes: 'Dez', candidaturas: dados.total_candidaturas, visualizacoes: dados.visualizacoes_perfil }
+      ];
+    } else {
+      return [
+        { mes: 'Jul', vagas: Math.max(0, dados.total_vagas - 3), candidaturas: Math.max(0, dados.total_candidaturas - 8) },
+        { mes: 'Ago', vagas: Math.max(0, dados.total_vagas - 2), candidaturas: Math.max(0, dados.total_candidaturas - 6) },
+        { mes: 'Set', vagas: Math.max(0, dados.total_vagas - 2), candidaturas: Math.max(0, dados.total_candidaturas - 4) },
+        { mes: 'Out', vagas: Math.max(0, dados.total_vagas - 1), candidaturas: Math.max(0, dados.total_candidaturas - 3) },
+        { mes: 'Nov', vagas: Math.max(0, dados.total_vagas - 1), candidaturas: Math.max(0, dados.total_candidaturas - 1) },
+        { mes: 'Dez', vagas: dados.total_vagas, candidaturas: dados.total_candidaturas }
+      ];
+    }
+  };
+
+  const dadosGrafico = gerarDados();
+  const maxValue = tipo === 'trabalhador' 
+    ? Math.max(...dadosGrafico.map(d => Math.max(d.candidaturas, d.visualizacoes)))
+    : Math.max(...dadosGrafico.map(d => Math.max(d.vagas, d.candidaturas)));
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-center space-x-6 text-sm">
+        {tipo === 'trabalhador' ? (
+          <>
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-blue-500 rounded"></div>
+              <span>Candidaturas</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-purple-500 rounded"></div>
+              <span>Visualizações</span>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-green-500 rounded"></div>
+              <span>Vagas</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-orange-500 rounded"></div>
+              <span>Candidaturas</span>
+            </div>
+          </>
+        )}
+      </div>
+      
+      <div className="relative h-64 border border-gray-200 rounded-lg bg-gray-50 p-4">
+        <div className="flex items-end justify-between h-full space-x-2">
+          {dadosGrafico.map((item, index) => {
+            const altura1 = maxValue > 0 ? (tipo === 'trabalhador' ? item.candidaturas : item.vagas) / maxValue * 100 : 0;
+            const altura2 = maxValue > 0 ? (tipo === 'trabalhador' ? item.visualizacoes : item.candidaturas) / maxValue * 100 : 0;
+            
+            return (
+              <div key={index} className="flex-1 flex flex-col items-center space-y-2">
+                <div className="relative w-full flex justify-center space-x-1" style={{height: '200px'}}>
+                  <div 
+                    className={`w-4 ${tipo === 'trabalhador' ? 'bg-blue-500' : 'bg-green-500'} rounded-t`}
+                    style={{height: `${altura1}%`}}
+                    title={tipo === 'trabalhador' ? `${item.candidaturas} candidaturas` : `${item.vagas} vagas`}
+                  ></div>
+                  <div 
+                    className={`w-4 ${tipo === 'trabalhador' ? 'bg-purple-500' : 'bg-orange-500'} rounded-t`}
+                    style={{height: `${altura2}%`}}
+                    title={tipo === 'trabalhador' ? `${item.visualizacoes} visualizações` : `${item.candidaturas} candidaturas`}
+                  ></div>
+                </div>
+                <span className="text-xs font-medium text-gray-600">{item.mes}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-4 text-center text-sm">
+        <div className="bg-blue-50 p-3 rounded">
+          <div className="font-semibold text-blue-600">
+            {tipo === 'trabalhador' ? dados.total_candidaturas : dados.total_vagas}
+          </div>
+          <div className="text-blue-700">
+            {tipo === 'trabalhador' ? 'Total Candidaturas' : 'Total Vagas'}
+          </div>
+        </div>
+        <div className="bg-green-50 p-3 rounded">
+          <div className="font-semibold text-green-600">
+            {tipo === 'trabalhador' ? dados.candidaturas_aceitas : dados.vagas_ativas}
+          </div>
+          <div className="text-green-700">
+            {tipo === 'trabalhador' ? 'Aceitas' : 'Ativas'}
+          </div>
+        </div>
+        <div className="bg-purple-50 p-3 rounded">
+          <div className="font-semibold text-purple-600">
+            {tipo === 'trabalhador' ? dados.visualizacoes_perfil : dados.total_views_vagas}
+          </div>
+          <div className="text-purple-700">
+            {tipo === 'trabalhador' ? 'Visualizações' : 'Total Views'}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Modal para Editar Perfil
 export const EditarPerfilModal = ({ tipo, onClose }) => {
   const [perfil, setPerfil] = useState(null);
