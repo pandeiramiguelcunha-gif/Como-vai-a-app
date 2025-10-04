@@ -353,25 +353,32 @@ const AuthPage = () => {
           </div>
 
           {/* Estatísticas em Tempo Real */}
-          <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+          <div 
+            className="p-4 bg-gray-50 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors"
+            onClick={() => setShowEstatisticas(true)}
+            title="Clique para ver estatísticas detalhadas"
+          >
             <h4 className="font-semibold text-gray-800 mb-3">📊 Plataforma em Números</h4>
             <div className="grid grid-cols-4 gap-2 text-center text-xs">
-              <div>
+              <div className="hover:bg-white rounded p-2 transition-colors">
                 <div className="font-bold text-blue-600">{stats.total_usuarios || 0}</div>
                 <div className="text-gray-600">Usuários</div>
               </div>
-              <div>
+              <div className="hover:bg-white rounded p-2 transition-colors">
                 <div className="font-bold text-green-600">{stats.total_paises || 0}</div>
                 <div className="text-gray-600">Países</div>
               </div>
-              <div>
+              <div className="hover:bg-white rounded p-2 transition-colors">
                 <div className="font-bold text-purple-600">{stats.total_profissoes || 0}</div>
                 <div className="text-gray-600">Profissões</div>
               </div>
-              <div>
+              <div className="hover:bg-white rounded p-2 transition-colors">
                 <div className="font-bold text-orange-600">{stats.banco_talentos?.total_contactos_realizados || 0}</div>
                 <div className="text-gray-600">Contatos</div>
               </div>
+            </div>
+            <div className="mt-2 text-center">
+              <span className="text-xs text-blue-600 hover:text-blue-800">👆 Clique para ver mais detalhes</span>
             </div>
           </div>
 
