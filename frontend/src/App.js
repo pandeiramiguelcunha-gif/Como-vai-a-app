@@ -1276,6 +1276,164 @@ const BuscaBancoTalentosModal = ({ onClose }) => {
   );
 };
 
+// Componente de Países Disponíveis
+const PaisesDisponiveis = ({ countries }) => {
+  const [showAll, setShowAll] = useState(false);
+  
+  return (
+    <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg">
+      <h4 className="font-semibold text-purple-800 mb-3">🌍 Países Disponíveis</h4>
+      <div className="flex flex-wrap gap-1 text-sm">
+        {countries.slice(0, showAll ? countries.length : 10).map(country => (
+          <span key={country.id} className="bg-purple-100 text-purple-700 px-2 py-1 rounded-full text-xs">
+            {country.bandeira} {country.nome}
+          </span>
+        ))}
+      </div>
+      {countries.length > 10 && (
+        <div className="mt-3 text-center">
+          <button
+            onClick={() => setShowAll(!showAll)}
+            className="text-purple-600 hover:text-purple-800 text-sm font-medium underline"
+          >
+            {showAll ? 'Ver menos' : `Ver mais (+${countries.length - 10} países)`}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Modal de Estatísticas Detalhadas
+const EstatisticasModal = ({ onClose }) => {
+  const [estatisticas, setEstatisticas] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchEstatisticas();
+  }, []);
+
+  const fetchEstatisticas = async () => {
+    try {
+      const response = await axios.get(`${API}/estatisticas/plataforma`);
+      setEstatisticas(response.data);
+    } catch (error) {
+      console.error('Erro ao buscar estatísticas:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div className="bg-white rounded-xl p-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Carregando estatísticas...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-xl p-6 max-w-6xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-gray-900">📊 Estatísticas da Plataforma</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+            <span className="text-2xl">&times;</span>
+          </button>
+        </div>
+
+        {estatisticas && (
+          <div className="space-y-6">
+            {/* Resumo Geral */}
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-center">
+                <div className="text-2xl font-bold text-blue-600">{estatisticas.total_usuarios}</div>
+                <div className="text-sm text-blue-700">Total Usuários</div>
+              </div>
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4 text-center">
+                <div className="text-2xl font-bold text-green-600">{estatisticas.total_paises}</div>
+                <div className="text-sm text-green-700">Países</div>
+              </div>
+              <div className="bg-purple-50 border border-purple-200 rounded-lg p-4 text-center">
+                <div className="text-2xl font-bold text-purple-600">{estatisticas.total_profissoes}</div>
+                <div className="text-sm text-purple-700">Profissões</div>
+              </div>
+              <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 text-center">
+                <div className="text-2xl font-bold text-orange-600">{estatisticas.banco_talentos?.total_contactos_realizados || 0}</div>
+                <div className="text-sm text-orange-700">Contatos Banco</div>
+              </div>
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center">
+                <div className="text-2xl font-bold text-yellow-600">{estatisticas.candidaturas_ultimos_30_dias}</div>
+                <div className="text-sm text-yellow-700">Candidaturas (30d)</div>
+              </div>
+            </div>
+
+            {/* Crescimento */}
+            <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-6 rounded-lg">
+              <h3 className="text-lg font-semibold mb-4">📈 Crescimento Mensal</h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="text-center">
+                  <div className="text-2xl font-bold">+{estatisticas.crescimento_mensal?.usuarios || 0}%</div>
+                  <div className="text-blue-100">Novos Usuários</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold">+{estatisticas.crescimento_mensal?.vagas || 0}%</div>
+                  <div className="text-purple-100">Novas Vagas</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold">+{estatisticas.crescimento_mensal?.candidaturas || 0}%</div>
+                  <div className="text-indigo-100">Candidaturas</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Detalhes por categoria */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Vagas por Profissão */}
+              <div className="bg-gray-50 p-6 rounded-lg">
+                <h3 className="text-lg font-semibold text-gray-800 mb-4">💼 Vagas por Profissão</h3>
+                <div className="space-y-2">
+                  {(estatisticas.vagas_por_profissao || []).slice(0, 5).map((item, index) => (
+                    <div key={index} className="flex justify-between items-center">
+                      <span className="text-gray-700">Profissão {index + 1}</span>
+                      <span className="font-semibold text-blue-600">{item.count} vagas</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Usuários por País */}
+              <div className="bg-gray-50 p-6 rounded-lg">
+                <h3 className="text-lg font-semibold text-gray-800 mb-4">🌍 Usuários por País</h3>
+                <div className="space-y-2">
+                  {(estatisticas.usuarios_por_pais || []).slice(0, 5).map((item, index) => (
+                    <div key={index} className="flex justify-between items-center">
+                      <span className="text-gray-700">País {index + 1}</span>
+                      <span className="font-semibold text-green-600">{item.count} usuários</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-8 text-center">
+          <button
+            onClick={onClose}
+            className="px-6 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
+          >
+            Fechar Estatísticas
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Seção de Vagas em Destaque
 const VagasDestaqueSection = ({ vagas }) => {
   const [countries, setCountries] = useState([]);
