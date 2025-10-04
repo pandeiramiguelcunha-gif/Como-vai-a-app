@@ -566,22 +566,34 @@ const TrabalhadorDashboard = ({ stats }) => {
         <div className="px-4 py-5 sm:p-6">
           <h3 className="text-lg font-medium text-gray-900 mb-4">⚡ Ações Rápidas</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <button className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 hover:bg-blue-50">
+            <button 
+              onClick={() => alert('Funcionalidade de Editar Perfil em desenvolvimento')}
+              className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-all"
+            >
               <div className="text-center">
                 <span className="text-2xl">👤</span>
                 <p className="mt-2 text-sm font-medium text-gray-700">Editar Perfil</p>
+                <p className="text-xs text-gray-500">Complete seu perfil profissional</p>
               </div>
             </button>
-            <button className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-green-400 hover:bg-green-50">
+            <button 
+              onClick={() => alert('Funcionalidade de Buscar Vagas em desenvolvimento')}
+              className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-green-400 hover:bg-green-50 transition-all"
+            >
               <div className="text-center">
                 <span className="text-2xl">🔍</span>
                 <p className="mt-2 text-sm font-medium text-gray-700">Buscar Vagas</p>
+                <p className="text-xs text-gray-500">Encontre oportunidades de emprego</p>
               </div>
             </button>
-            <button className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-purple-400 hover:bg-purple-50">
+            <button 
+              onClick={() => alert('Funcionalidade de Relatórios em desenvolvimento')}
+              className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-purple-400 hover:bg-purple-50 transition-all"
+            >
               <div className="text-center">
                 <span className="text-2xl">📈</span>
                 <p className="mt-2 text-sm font-medium text-gray-700">Relatórios</p>
+                <p className="text-xs text-gray-500">Visualize suas estatísticas</p>
               </div>
             </button>
           </div>
