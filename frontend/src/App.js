@@ -166,10 +166,12 @@ const AuthPage = () => {
       <div className="bg-white rounded-xl shadow-2xl p-8 w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="text-3xl font-bold text-gray-800 mb-2">
-            🌍 PMC VAGAS
-          </div>
-          <p className="text-gray-600">Sistema de Empregos Internacional</p>
+          <img 
+            src="/logo-pmc-vagas.png" 
+            alt="PMC Vagas - Escolha aqui o seu emprego" 
+            className="mx-auto mb-4 w-32 h-32 object-contain"
+          />
+          <p className="text-gray-600 text-sm">Sistema de Empregos Internacional</p>
         </div>
 
         {/* Toggle Login/Register */}
