@@ -117,6 +117,7 @@ const AuthPage = () => {
   const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showEstatisticas, setShowEstatisticas] = useState(false);
   
   const { login, register } = useAuth();
   const navigate = useNavigate();
