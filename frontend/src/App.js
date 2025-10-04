@@ -486,6 +486,10 @@ const Dashboard = () => {
 const TrabalhadorDashboard = ({ stats }) => {
   const { user } = useAuth();
   const [showBancoTalentos, setShowBancoTalentos] = useState(false);
+  const [showEditarPerfil, setShowEditarPerfil] = useState(false);
+  const [showBuscarVagas, setShowBuscarVagas] = useState(false);
+  const [showRelatorios, setShowRelatorios] = useState(false);
+  const [showEstatisticas, setShowEstatisticas] = useState(false);
 
   return (
     <div className="space-y-6">
