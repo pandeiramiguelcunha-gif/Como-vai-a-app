@@ -776,50 +776,34 @@ const EmpresarioDashboard = ({ stats }) => {
         </div>
       </div>
 
-      {/* Ações Rápidas */}
-      <div className="bg-white overflow-hidden shadow rounded-lg">
-        <div className="px-4 py-5 sm:p-6">
-          <h3 className="text-lg font-medium text-gray-900 mb-4">⚡ Ações Rápidas</h3>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <button 
-              onClick={() => setShowEditarPerfil(true)}
-              className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-all"
-            >
-              <div className="text-center">
-                <span className="text-2xl">🏢</span>
-                <p className="mt-2 text-sm font-medium text-gray-700">Perfil Empresa</p>
-                <p className="text-xs text-gray-500">Configure dados da empresa</p>
+      {/* Dica sobre ações no header + Banco de Talentos */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <div className="flex items-center space-x-3">
+            <span className="text-blue-600 text-lg">💡</span>
+            <div>
+              <h4 className="font-medium text-blue-800">Acesso Rápido</h4>
+              <p className="text-sm text-blue-700">
+                Use os ícones no header: Editar Perfil 👤, Criar Vaga 📝, Relatórios 📊 e Estatísticas 📈
+              </p>
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <span className="text-purple-600 text-lg">🚀</span>
+              <div>
+                <h4 className="font-medium text-purple-800">Banco de Talentos</h4>
+                <p className="text-sm text-purple-700">Encontre profissionais por categoria</p>
               </div>
-            </button>
-            <button 
-              onClick={() => setShowCriarVaga(true)}
-              className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-green-400 hover:bg-green-50 transition-all"
-            >
-              <div className="text-center">
-                <span className="text-2xl">📝</span>
-                <p className="mt-2 text-sm font-medium text-gray-700">Criar Vaga</p>
-                <p className="text-xs text-gray-500">Publique novas oportunidades</p>
-              </div>
-            </button>
-            <button 
+            </div>
+            <button
               onClick={() => setShowBusca(true)}
-              className="p-4 border-2 border-solid border-purple-400 bg-purple-50 rounded-lg hover:bg-purple-100 transition-all"
+              className="bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 text-sm font-medium"
             >
-              <div className="text-center">
-                <span className="text-2xl">🚀</span>
-                <p className="mt-2 text-sm font-medium text-purple-700">Banco Talentos</p>
-                <p className="text-xs text-purple-600">Busque profissionais agora!</p>
-              </div>
-            </button>
-            <button 
-              onClick={() => setShowRelatorios(true)}
-              className="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-orange-400 hover:bg-orange-50 transition-all"
-            >
-              <div className="text-center">
-                <span className="text-2xl">📊</span>
-                <p className="mt-2 text-sm font-medium text-gray-700">Relatórios</p>
-                <p className="text-xs text-gray-500">Analise seu desempenho</p>
-              </div>
+              Buscar Agora
             </button>
           </div>
         </div>
