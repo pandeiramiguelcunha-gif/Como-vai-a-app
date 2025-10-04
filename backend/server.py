@@ -528,6 +528,25 @@ async def init_database():
         profissoes_docs = [Profissao(**prof).dict() for prof in PROFISSOES_INICIAIS]
         await db.profissoes.insert_many(profissoes_docs)
         logger.info(f"Inseridas {len(profissoes_docs)} profissões")
+    
+    # Migração: Adicionar campos novos nos usuários existentes
+    users_without_banco_fields = await db.usuarios.count_documents({
+        "$or": [
+            {"banco_talentos_ativo": {"$exists": False}},
+            {"acesso_banco_talentos": {"$exists": False}}
+        ]
+    })
+    if users_without_banco_fields > 0:
+        logger.info(f"Migrando {users_without_banco_fields} usuários para v3.0...")
+        await db.usuarios.update_many(
+            {"banco_talentos_ativo": {"$exists": False}},
+            {"$set": {"banco_talentos_ativo": False}}
+        )
+        await db.usuarios.update_many(
+            {"acesso_banco_talentos": {"$exists": False}},
+            {"$set": {"acesso_banco_talentos": False}}
+        )
+        logger.info("Migração de usuários concluída!")
 
 
 # ==================== ROUTES ====================
