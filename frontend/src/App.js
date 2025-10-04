@@ -785,6 +785,26 @@ const EmpresarioDashboard = ({ stats }) => {
           onClose={() => setShowBusca(false)} 
         />
       )}
+
+      {showEditarPerfil && (
+        <EditarPerfilModal 
+          tipo="empresario" 
+          onClose={() => setShowEditarPerfil(false)} 
+        />
+      )}
+
+      {showCriarVaga && (
+        <CriarVagaModal 
+          onClose={() => setShowCriarVaga(false)} 
+        />
+      )}
+
+      {showRelatorios && (
+        <RelatoriosModal 
+          tipo="empresario" 
+          onClose={() => setShowRelatorios(false)} 
+        />
+      )}
     </div>
   );
 };
