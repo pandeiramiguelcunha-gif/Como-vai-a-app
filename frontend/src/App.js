@@ -119,6 +119,8 @@ const AuthPage = () => {
 
   useEffect(() => {
     fetchCountries();
+    fetchProfessions();
+    fetchStats();
   }, []);
 
   const fetchCountries = async () => {
@@ -130,6 +132,24 @@ const AuthPage = () => {
       }
     } catch (error) {
       console.error('Erro ao buscar países:', error);
+    }
+  };
+
+  const fetchProfessions = async () => {
+    try {
+      const response = await axios.get(`${API}/profissoes`);
+      setProfessions(response.data.slice(0, 8)); // Top 8 profissões
+    } catch (error) {
+      console.error('Erro ao buscar profissões:', error);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const response = await axios.get(`${API}/stats/geral`);
+      setStats(response.data);
+    } catch (error) {
+      console.error('Erro ao buscar estatísticas:', error);
     }
   };
 
