@@ -416,10 +416,12 @@ const AuthPage = () => {
 const Dashboard = () => {
   const { user, logout } = useAuth();
   const [stats, setStats] = useState({});
+  const [vagasDestaque, setVagasDestaque] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchDashboard();
+    fetchVagasDestaque();
   }, [user]);
 
   const fetchDashboard = async () => {
@@ -434,6 +436,16 @@ const Dashboard = () => {
       console.error('Erro ao buscar dashboard:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchVagasDestaque = async () => {
+    try {
+      // Buscar vagas em destaque
+      const response = await axios.get(`${API}/vagas?apenas_destaque=true&limit=6`);
+      setVagasDestaque(response.data);
+    } catch (error) {
+      console.error('Erro ao buscar vagas em destaque:', error);
     }
   };
 
