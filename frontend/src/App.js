@@ -743,6 +743,7 @@ const BancoTalentosModal = ({ tipo, onClose }) => {
   const [descricao, setDescricao] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     fetchProfissoes();
