@@ -611,9 +611,99 @@ async def init_database():
             )
             vagas_exemplo.append(vaga_cozinheiro.dict())
         
+        # Criar vagas para TODOS os 17 países - Sistema Global
+        for pais in paises[:17]:  # Todos os países
+            for i, profissao in enumerate(profissoes[:8]):  # Top 8 profissões
+                salarios = {
+                    "EUR": [1200, 1800, 2200, 1500],
+                    "USD": [1400, 2000, 2500, 1600], 
+                    "BRL": [3000, 4500, 5500, 3500],
+                    "GBP": [1100, 1600, 2000, 1300]
+                }
+                
+                moeda_pais = pais.get("moeda", "EUR")
+                salario_base = salarios.get(moeda_pais, salarios["EUR"])[i % 4]
+                
+                # Criar vaga normal
+                vaga = Vaga(
+                    empresario_id=empresario_id,
+                    titulo=f"{profissao['nome']} - {pais['nome']}",
+                    profissao_id=profissao["id"],
+                    pais_id=pais["id"],
+                    cidade="Capital" if i % 3 == 0 else "Segunda Cidade",
+                    salario=float(salario_base),
+                    moeda=moeda_pais,
+                    descricao=f"Excelente oportunidade para {profissao['nome']} em {pais['nome']}. Empresa sólida busca profissional qualificado.",
+                    requisitos=["Experiência na área", "Disponibilidade", "Pontualidade"],
+                    beneficios=["Seguro saúde", "Vale alimentação", "Ambiente agradável"],
+                    tipo_contrato="efetivo",
+                    vagas_disponiveis=1 + (i % 3),
+                    destaque=(i % 5 == 0),  # 20% das vagas em destaque
+                    valor_destaque=50.0 if (i % 5 == 0) else None,
+                    destaque_expira=datetime.utcnow() + timedelta(days=30) if (i % 5 == 0) else None
+                )
+                vagas_exemplo.append(vaga.dict())
+        
         if vagas_exemplo:
             await db.vagas.insert_many(vagas_exemplo)
-            logger.info(f"Criadas {len(vagas_exemplo)} vagas de exemplo")
+            logger.info(f"Criadas {len(vagas_exemplo)} vagas globais de {len(paises)} países")
+    
+    # SINCRONIZAÇÃO AUTOMÁTICA - Ativar todos os trabalhadores no Banco de Talentos
+    logger.info("Sincronizando trabalhadores para o Banco de Talentos...")
+    
+    # Buscar todos os trabalhadores
+    trabalhadores = await db.usuarios.find({"tipo": "trabalhador", "ativo": True}).to_list(100)
+    
+    for trabalhador in trabalhadores:
+        # Verificar se já tem assinatura ativa
+        tem_assinatura = await db.assinaturas.find_one({
+            "usuario_id": trabalhador["id"],
+            "plano": "trabalhador_6meses",
+            "ativa": True,
+            "data_expira": {"$gt": datetime.utcnow()}
+        })
+        
+        if not tem_assinatura:
+            # Criar assinatura automática para sincronização
+            assinatura = Assinatura(
+                usuario_id=trabalhador["id"],
+                plano=PlanType.TRABALHADOR_6MESES,
+                valor_pago=15.0,
+                data_expira=datetime.utcnow() + timedelta(days=180),
+                gateway_payment_id="sync-auto-" + str(uuid.uuid4())[:8]
+            )
+            await db.assinaturas.insert_one(assinatura.dict())
+        
+        # Ativar banco de talentos no usuário
+        await db.usuarios.update_one(
+            {"id": trabalhador["id"]},
+            {"$set": {
+                "banco_talentos_ativo": True,
+                "plano_ativo": "Banco de Talentos - 6 meses",
+                "plano_expira": datetime.utcnow() + timedelta(days=180)
+            }}
+        )
+        
+        # Criar perfil de trabalhador se não existir
+        perfil_existente = await db.perfis_trabalhador.find_one({"usuario_id": trabalhador["id"]})
+        if not perfil_existente:
+            # Pegar profissões aleatórias para o trabalhador
+            profissoes_sample = list(profissoes)[:3]  # Primeiras 3 profissões
+            perfil_ids = [p["id"] for p in profissoes_sample]
+            
+            perfil = PerfilTrabalhador(
+                usuario_id=trabalhador["id"],
+                profissao_ids=perfil_ids,
+                experiencia_anos=2 + (hash(trabalhador["id"]) % 8),  # 2-10 anos
+                descricao=f"Profissional experiente em {profissoes_sample[0]['nome']}",
+                disponibilidade="imediata",
+                banco_talentos_ativo=True,
+                visivel_empresarios=True,
+                habilidades=["Responsável", "Pontual", "Dedicado"]
+            )
+            await db.perfis_trabalhador.insert_one(perfil.dict())
+    
+    logger.info(f"Sincronizados {len(trabalhadores)} trabalhadores no Banco de Talentos")
     
     # Migração: Adicionar campos novos nos usuários existentes
     users_without_banco_fields = await db.usuarios.count_documents({
