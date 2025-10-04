@@ -38,10 +38,13 @@ const AuthProvider = ({ children }) => {
     try {
       const response = await axios.get(`${API}/usuarios/me`);
       setUser(response.data);
+      setLoading(false);
     } catch (error) {
       console.error('Erro ao buscar usuário:', error);
-      logout();
-    } finally {
+      // Só faz logout se for erro de autenticação
+      if (error.response?.status === 401 || error.response?.status === 403) {
+        logout();
+      }
       setLoading(false);
     }
   };
