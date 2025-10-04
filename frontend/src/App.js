@@ -849,6 +849,12 @@ const EmpresarioDashboard = ({ stats }) => {
           onClose={() => setShowRelatorios(false)} 
         />
       )}
+
+      {showEstatisticas && (
+        <EstatisticasModal 
+          onClose={() => setShowEstatisticas(false)} 
+        />
+      )}
     </div>
   );
 };
