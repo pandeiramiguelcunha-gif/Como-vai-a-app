@@ -620,6 +620,10 @@ const EmpresarioDashboard = ({ stats }) => {
   const { user } = useAuth();
   const [showBancoTalentos, setShowBancoTalentos] = useState(false);
   const [showBusca, setShowBusca] = useState(false);
+  const [showEditarPerfil, setShowEditarPerfil] = useState(false);
+  const [showCriarVaga, setShowCriarVaga] = useState(false);
+  const [showRelatorios, setShowRelatorios] = useState(false);
+  const [showEstatisticas, setShowEstatisticas] = useState(false);
 
   return (
     <div className="space-y-6">
