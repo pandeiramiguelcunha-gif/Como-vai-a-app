@@ -109,6 +109,8 @@ const AuthPage = () => {
     password: ''
   });
   const [countries, setCountries] = useState([]);
+  const [professions, setProfessions] = useState([]);
+  const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   
