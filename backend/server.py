@@ -547,6 +547,46 @@ async def init_database():
             {"$set": {"acesso_banco_talentos": False}}
         )
         logger.info("Migração de usuários concluída!")
+    
+    # Migração: Adicionar campos novos nos perfis de trabalhadores
+    perfis_without_fields = await db.perfis_trabalhador.count_documents({
+        "$or": [
+            {"visualizacoes": {"$exists": False}},
+            {"contactos_recebidos": {"$exists": False}}
+        ]
+    }) if "perfis_trabalhador" in await db.list_collection_names() else 0
+    
+    if perfis_without_fields > 0:
+        logger.info(f"Migrando {perfis_without_fields} perfis de trabalhadores...")
+        await db.perfis_trabalhador.update_many(
+            {"visualizacoes": {"$exists": False}},
+            {"$set": {"visualizacoes": 0}}
+        )
+        await db.perfis_trabalhador.update_many(
+            {"contactos_recebidos": {"$exists": False}},
+            {"$set": {"contactos_recebidos": 0}}
+        )
+        logger.info("Migração de perfis concluída!")
+    
+    # Migração: Adicionar campos novos nos perfis de empresários
+    perfis_emp_without_fields = await db.perfis_empresario.count_documents({
+        "$or": [
+            {"buscas_realizadas": {"$exists": False}},
+            {"contactos_feitos": {"$exists": False}}
+        ]
+    }) if "perfis_empresario" in await db.list_collection_names() else 0
+    
+    if perfis_emp_without_fields > 0:
+        logger.info(f"Migrando {perfis_emp_without_fields} perfis de empresários...")
+        await db.perfis_empresario.update_many(
+            {"buscas_realizadas": {"$exists": False}},
+            {"$set": {"buscas_realizadas": 0}}
+        )
+        await db.perfis_empresario.update_many(
+            {"contactos_feitos": {"$exists": False}},
+            {"$set": {"contactos_feitos": 0}}
+        )
+        logger.info("Migração de perfis de empresários concluída!")
 
 
 # ==================== ROUTES ====================
