@@ -32,7 +32,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 30
 security = HTTPBearer()
 
 # Create the main app without a prefix
-app = FastAPI(title="PMC Vagas API", version="2.0.0")
+app = FastAPI(title="PMC Vagas API", version="3.0.0")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
@@ -53,6 +53,19 @@ class VagaStatus(str, Enum):
     ATIVA = "ativa"
     PAUSADA = "pausada"
     ENCERRADA = "encerrada"
+
+
+class PaymentStatus(str, Enum):
+    PENDENTE = "pendente"
+    APROVADO = "aprovado"
+    REJEITADO = "rejeitado"
+    CANCELADO = "cancelado"
+
+
+class ContactoStatus(str, Enum):
+    PENDENTE = "pendente"
+    VISUALIZADO = "visualizado"
+    CONTACTADO = "contactado"
 
 
 # ==================== MODELS ====================
@@ -87,6 +100,8 @@ class Usuario(BaseModel):
     ativo: bool = True
     plano_ativo: Optional[str] = None
     plano_expira: Optional[datetime] = None
+    banco_talentos_ativo: bool = False  # Para trabalhadores
+    acesso_banco_talentos: bool = False  # Para empresários
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -101,6 +116,8 @@ class PerfilTrabalhador(BaseModel):
     banco_talentos_ativo: bool = False
     visivel_empresarios: bool = True
     habilidades: List[str] = []
+    visualizacoes: int = 0  # Quantas vezes foi visto por empresários
+    contactos_recebidos: int = 0  # Quantos empresários o contactaram
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -114,8 +131,50 @@ class PerfilEmpresario(BaseModel):
     website: Optional[str] = ""
     tamanho_empresa: Optional[str] = ""  # "startup", "pequena", "media", "grande"
     ano_fundacao: Optional[int] = None
+    buscas_realizadas: int = 0  # Quantas buscas no banco de talentos
+    contactos_feitos: int = 0   # Quantos trabalhadores contactou
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class Assinatura(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    usuario_id: str
+    plano: PlanType
+    valor_pago: float
+    moeda: str = "EUR"
+    data_inicio: datetime = Field(default_factory=datetime.utcnow)
+    data_expira: datetime
+    ativa: bool = True
+    renovacao_automatica: bool = False
+    gateway_payment_id: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class ContatoBancoTalentos(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    empresario_id: str
+    trabalhador_id: str
+    profissao_buscada: str
+    mensagem_inicial: Optional[str] = ""
+    status: ContactoStatus = ContactoStatus.PENDENTE
+    dados_contacto_liberados: bool = False  # Se o empresário pode ver telefone/email
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    contactado_at: Optional[datetime] = None
+
+
+class PagamentoBancoTalentos(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    usuario_id: str
+    plano: PlanType
+    valor: float
+    moeda: str = "EUR"
+    descricao: str
+    status: PaymentStatus = PaymentStatus.PENDENTE
+    gateway_payment_id: Optional[str] = None
+    expires_at: datetime
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    paid_at: Optional[datetime] = None
 
 
 class Vaga(BaseModel):
@@ -144,17 +203,6 @@ class Candidatura(BaseModel):
     trabalhador_id: str
     mensagem: Optional[str] = ""
     status: str = "pendente"  # pendente, aceita, rejeitada
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-
-
-class Pagamento(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    usuario_id: str
-    plano: PlanType
-    valor: float
-    moeda: str = "EUR"
-    status: str = "pendente"  # pendente, aprovado, rejeitado
-    gateway_payment_id: Optional[str] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -203,6 +251,8 @@ class UsuarioResponse(BaseModel):
     ativo: bool
     plano_ativo: Optional[str]
     plano_expira: Optional[datetime]
+    banco_talentos_ativo: bool
+    acesso_banco_talentos: bool
 
 
 class LoginRequest(BaseModel):
@@ -243,6 +293,8 @@ class PerfilTrabalhadorResponse(BaseModel):
     banco_talentos_ativo: bool
     visivel_empresarios: bool
     habilidades: List[str]
+    visualizacoes: int
+    contactos_recebidos: int
 
 
 class PerfilEmpresarioCreate(BaseModel):
@@ -272,6 +324,33 @@ class PerfilEmpresarioResponse(BaseModel):
     website: str
     tamanho_empresa: str
     ano_fundacao: Optional[int]
+    buscas_realizadas: int
+    contactos_feitos: int
+
+
+# Banco de Talentos Models
+class PagamentoRequest(BaseModel):
+    plano: PlanType
+    gateway: str = "stripe"  # stripe, paypal, mock
+
+
+class AssinaturaTrabalhadorRequest(BaseModel):
+    profissao_ids: List[str]
+    descricao_adicional: Optional[str] = ""
+
+
+class BuscaBancoTalentosRequest(BaseModel):
+    profissao_id: str
+    experiencia_min: Optional[int] = 0
+    disponibilidade: Optional[str] = None
+    salario_max: Optional[float] = None
+    pais_id: Optional[str] = None
+
+
+class ContatoTrabalhadorRequest(BaseModel):
+    trabalhador_id: str
+    profissao_buscada: str
+    mensagem_inicial: Optional[str] = ""
 
 
 # ==================== DADOS INICIAIS ====================
@@ -313,6 +392,12 @@ PROFISSOES_INICIAIS = [
     {"nome": "Soldador", "categoria": "Técnico", "contador_profissionais": 16},
     {"nome": "Vendedor Ambulante", "categoria": "Vendas", "contador_profissionais": 78, "especial_africa": True}
 ]
+
+# Preços do Banco de Talentos
+PRECOS_BANCO_TALENTOS = {
+    "trabalhador_6meses": 15.0,  # €15 por 6 meses
+    "empresario_30dias": 25.0    # €25 por 30 dias
+}
 
 
 # ==================== UTILITY FUNCTIONS ====================
@@ -381,6 +466,51 @@ async def get_current_empresario(current_user: UsuarioResponse = Depends(get_cur
     return current_user
 
 
+async def verify_assinatura_ativa(usuario_id: str, plano_type: PlanType) -> bool:
+    """Verificar se usuário tem assinatura ativa"""
+    assinatura = await db.assinaturas.find_one({
+        "usuario_id": usuario_id,
+        "plano": plano_type,
+        "ativa": True,
+        "data_expira": {"$gt": datetime.utcnow()}
+    })
+    return assinatura is not None
+
+
+async def get_trabalhador_com_assinatura(current_user: UsuarioResponse = Depends(get_current_trabalhador)):
+    """Verificar se trabalhador tem assinatura ativa"""
+    tem_assinatura = await verify_assinatura_ativa(current_user.id, PlanType.TRABALHADOR_6MESES)
+    if not tem_assinatura:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Assinatura do Banco de Talentos necessária (€15 por 6 meses)"
+        )
+    return current_user
+
+
+async def get_empresario_com_assinatura(current_user: UsuarioResponse = Depends(get_current_empresario)):
+    """Verificar se empresário tem assinatura ativa"""
+    tem_assinatura = await verify_assinatura_ativa(current_user.id, PlanType.EMPRESARIO_30DIAS)
+    if not tem_assinatura:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Assinatura do Banco de Talentos necessária (€25 por 30 dias)"
+        )
+    return current_user
+
+
+async def processar_pagamento_mock(valor: float, moeda: str = "EUR") -> Dict[str, Any]:
+    """Simular processamento de pagamento (MOCK)"""
+    # Em produção, aqui seria integração com Stripe/PayPal
+    return {
+        "success": True,
+        "payment_id": f"mock_payment_{uuid.uuid4()}",
+        "amount": valor,
+        "currency": moeda,
+        "status": "approved"
+    }
+
+
 async def init_database():
     """Inicializar dados base no banco"""
     # Verificar se já existem países
@@ -403,7 +533,7 @@ async def init_database():
 # ==================== ROUTES ====================
 @api_router.get("/")
 async def root():
-    return {"message": "PMC Vagas API - Sistema de Empregos Internacional", "version": "2.0.0"}
+    return {"message": "PMC Vagas API - Sistema de Empregos Internacional", "version": "3.0.0", "banco_talentos": "ativo"}
 
 
 # ==================== PAÍSES ROUTES ====================
@@ -659,7 +789,395 @@ async def atualizar_perfil_empresario(
     return PerfilEmpresarioResponse(**perfil_atualizado)
 
 
-# ==================== BUSCA ROUTES ====================
+# ==================== BANCO DE TALENTOS ROUTES ====================
+
+# 1. TRABALHADORES - Aderir ao Banco de Talentos
+@api_router.get("/banco-talentos/precos")
+async def get_precos_banco_talentos():
+    """Obter preços do Banco de Talentos"""
+    return {
+        "trabalhador": {
+            "valor": PRECOS_BANCO_TALENTOS["trabalhador_6meses"],
+            "moeda": "EUR",
+            "duracao": "6 meses",
+            "descricao": "Apareça para empresários que precisam contratar URGENTE"
+        },
+        "empresario": {
+            "valor": PRECOS_BANCO_TALENTOS["empresario_30dias"],
+            "moeda": "EUR",
+            "duracao": "30 dias",
+            "descricao": "Busque profissionais por categoria e tenha contato direto imediato"
+        }
+    }
+
+
+@api_router.post("/banco-talentos/trabalhador/assinar")
+async def assinar_banco_talentos_trabalhador(
+    request: AssinaturaTrabalhadorRequest,
+    current_user: UsuarioResponse = Depends(get_current_trabalhador)
+):
+    """Trabalhador assinar o Banco de Talentos (€15 por 6 meses)"""
+    
+    # Verificar se já tem assinatura ativa
+    tem_assinatura = await verify_assinatura_ativa(current_user.id, PlanType.TRABALHADOR_6MESES)
+    if tem_assinatura:
+        raise HTTPException(status_code=400, detail="Já possui assinatura ativa do Banco de Talentos")
+    
+    # Verificar se profissões existem
+    for prof_id in request.profissao_ids:
+        profissao = await db.profissoes.find_one({"id": prof_id, "ativa": True})
+        if not profissao:
+            raise HTTPException(status_code=400, detail=f"Profissão {prof_id} não encontrada")
+    
+    # Criar pagamento
+    valor = PRECOS_BANCO_TALENTOS["trabalhador_6meses"]
+    pagamento = PagamentoBancoTalentos(
+        usuario_id=current_user.id,
+        plano=PlanType.TRABALHADOR_6MESES,
+        valor=valor,
+        descricao=f"Assinatura Banco de Talentos - 6 meses",
+        expires_at=datetime.utcnow() + timedelta(hours=24)  # Pagamento expira em 24h
+    )
+    
+    # Processar pagamento (MOCK)
+    payment_result = await processar_pagamento_mock(valor, "EUR")
+    
+    if payment_result["success"]:
+        # Marcar pagamento como aprovado
+        pagamento.status = PaymentStatus.APROVADO
+        pagamento.gateway_payment_id = payment_result["payment_id"]
+        pagamento.paid_at = datetime.utcnow()
+        
+        # Criar assinatura
+        data_expira = datetime.utcnow() + timedelta(days=180)  # 6 meses
+        assinatura = Assinatura(
+            usuario_id=current_user.id,
+            plano=PlanType.TRABALHADOR_6MESES,
+            valor_pago=valor,
+            data_expira=data_expira,
+            gateway_payment_id=payment_result["payment_id"]
+        )
+        
+        # Salvar no banco
+        await db.pagamentos_banco_talentos.insert_one(pagamento.dict())
+        await db.assinaturas.insert_one(assinatura.dict())
+        
+        # Ativar banco de talentos no usuário
+        await db.usuarios.update_one(
+            {"id": current_user.id},
+            {"$set": {
+                "banco_talentos_ativo": True,
+                "plano_ativo": "Banco de Talentos - 6 meses",
+                "plano_expira": data_expira
+            }}
+        )
+        
+        # Atualizar perfil do trabalhador se existir
+        await db.perfis_trabalhador.update_one(
+            {"usuario_id": current_user.id},
+            {"$set": {
+                "banco_talentos_ativo": True,
+                "profissao_ids": request.profissao_ids,
+                "descricao": request.descricao_adicional or "",
+                "updated_at": datetime.utcnow()
+            }}
+        )
+        
+        return {
+            "success": True,
+            "message": "Assinatura ativada com sucesso!",
+            "assinatura_id": assinatura.id,
+            "expira_em": data_expira,
+            "payment_id": payment_result["payment_id"]
+        }
+    else:
+        # Pagamento falhou
+        await db.pagamentos_banco_talentos.insert_one(pagamento.dict())
+        raise HTTPException(status_code=400, detail="Falha no processamento do pagamento")
+
+
+# 2. EMPRESÁRIOS - Assinar acesso ao Banco de Talentos
+@api_router.post("/banco-talentos/empresario/assinar")
+async def assinar_banco_talentos_empresario(
+    current_user: UsuarioResponse = Depends(get_current_empresario)
+):
+    """Empresário assinar acesso ao Banco de Talentos (€25 por 30 dias)"""
+    
+    # Verificar se já tem assinatura ativa
+    tem_assinatura = await verify_assinatura_ativa(current_user.id, PlanType.EMPRESARIO_30DIAS)
+    if tem_assinatura:
+        raise HTTPException(status_code=400, detail="Já possui assinatura ativa do Banco de Talentos")
+    
+    # Criar pagamento
+    valor = PRECOS_BANCO_TALENTOS["empresario_30dias"]
+    pagamento = PagamentoBancoTalentos(
+        usuario_id=current_user.id,
+        plano=PlanType.EMPRESARIO_30DIAS,
+        valor=valor,
+        descricao=f"Acesso Banco de Talentos - 30 dias",
+        expires_at=datetime.utcnow() + timedelta(hours=24)
+    )
+    
+    # Processar pagamento (MOCK)
+    payment_result = await processar_pagamento_mock(valor, "EUR")
+    
+    if payment_result["success"]:
+        # Marcar pagamento como aprovado
+        pagamento.status = PaymentStatus.APROVADO
+        pagamento.gateway_payment_id = payment_result["payment_id"]
+        pagamento.paid_at = datetime.utcnow()
+        
+        # Criar assinatura
+        data_expira = datetime.utcnow() + timedelta(days=30)  # 30 dias
+        assinatura = Assinatura(
+            usuario_id=current_user.id,
+            plano=PlanType.EMPRESARIO_30DIAS,
+            valor_pago=valor,
+            data_expira=data_expira,
+            gateway_payment_id=payment_result["payment_id"]
+        )
+        
+        # Salvar no banco
+        await db.pagamentos_banco_talentos.insert_one(pagamento.dict())
+        await db.assinaturas.insert_one(assinatura.dict())
+        
+        # Ativar acesso no usuário
+        await db.usuarios.update_one(
+            {"id": current_user.id},
+            {"$set": {
+                "acesso_banco_talentos": True,
+                "plano_ativo": "Acesso Banco de Talentos - 30 dias",
+                "plano_expira": data_expira
+            }}
+        )
+        
+        return {
+            "success": True,
+            "message": "Acesso ao Banco de Talentos ativado com sucesso!",
+            "assinatura_id": assinatura.id,
+            "expira_em": data_expira,
+            "payment_id": payment_result["payment_id"]
+        }
+    else:
+        # Pagamento falhou
+        await db.pagamentos_banco_talentos.insert_one(pagamento.dict())
+        raise HTTPException(status_code=400, detail="Falha no processamento do pagamento")
+
+
+# 3. EMPRESÁRIOS - Buscar no Banco de Talentos
+@api_router.post("/banco-talentos/buscar")
+async def buscar_banco_talentos(
+    request: BuscaBancoTalentosRequest,
+    current_user: UsuarioResponse = Depends(get_empresario_com_assinatura)
+):
+    """Buscar trabalhadores no Banco de Talentos (apenas para empresários com assinatura)"""
+    
+    # Verificar se profissão existe
+    profissao = await db.profissoes.find_one({"id": request.profissao_id, "ativa": True})
+    if not profissao:
+        raise HTTPException(status_code=404, detail="Profissão não encontrada")
+    
+    # Construir filtro de busca
+    match_filter = {
+        "banco_talentos_ativo": True,
+        "visivel_empresarios": True,
+        "profissao_ids": request.profissao_id
+    }
+    
+    if request.experiencia_min:
+        match_filter["experiencia_anos"] = {"$gte": request.experiencia_min}
+    
+    if request.disponibilidade:
+        match_filter["disponibilidade"] = request.disponibilidade
+    
+    if request.salario_max:
+        match_filter["salario_minimo"] = {"$lte": request.salario_max}
+    
+    # Buscar trabalhadores
+    perfis = await db.perfis_trabalhador.find(match_filter).to_list(50)
+    
+    # Filtrar por país e montar resultado
+    trabalhadores = []
+    for perfil in perfis:
+        # Buscar usuário
+        usuario = await db.usuarios.find_one({
+            "id": perfil["usuario_id"], 
+            "ativo": True,
+            "banco_talentos_ativo": True
+        })
+        
+        if not usuario:
+            continue
+            
+        # Filtrar por país se especificado
+        if request.pais_id and usuario["pais_id"] != request.pais_id:
+            continue
+        
+        # Verificar se usuário tem assinatura ativa
+        tem_assinatura = await verify_assinatura_ativa(usuario["id"], PlanType.TRABALHADOR_6MESES)
+        if not tem_assinatura:
+            continue
+        
+        # Incrementar visualizações
+        await db.perfis_trabalhador.update_one(
+            {"id": perfil["id"]},
+            {"$inc": {"visualizacoes": 1}}
+        )
+        
+        # Montar dados do trabalhador (sem contatos ainda)
+        trabalhador = {
+            "perfil_id": perfil["id"],
+            "usuario_id": usuario["id"],
+            "nome": usuario["nome"],
+            "pais_id": usuario["pais_id"],
+            "profissao_ids": perfil["profissao_ids"],
+            "experiencia_anos": perfil["experiencia_anos"],
+            "descricao": perfil["descricao"],
+            "disponibilidade": perfil["disponibilidade"],
+            "salario_minimo": perfil.get("salario_minimo"),
+            "habilidades": perfil.get("habilidades", []),
+            "visualizacoes": perfil["visualizacoes"] + 1,
+            "contactos_recebidos": perfil.get("contactos_recebidos", 0)
+        }
+        
+        trabalhadores.append(trabalhador)
+    
+    # Registrar busca realizada
+    await db.perfis_empresario.update_one(
+        {"usuario_id": current_user.id},
+        {"$inc": {"buscas_realizadas": 1}}
+    )
+    
+    return {
+        "profissao_buscada": profissao["nome"],
+        "total_encontrados": len(trabalhadores),
+        "trabalhadores": trabalhadores
+    }
+
+
+# 4. EMPRESÁRIOS - Contactar Trabalhador
+@api_router.post("/banco-talentos/contactar")
+async def contactar_trabalhador(
+    request: ContatoTrabalhadorRequest,
+    current_user: UsuarioResponse = Depends(get_empresario_com_assinatura)
+):
+    """Contactar trabalhador do Banco de Talentos (liberando telefone/email)"""
+    
+    # Verificar se trabalhador existe e tem assinatura ativa
+    trabalhador = await db.usuarios.find_one({
+        "id": request.trabalhador_id,
+        "ativo": True,
+        "banco_talentos_ativo": True,
+        "tipo": "trabalhador"
+    })
+    
+    if not trabalhador:
+        raise HTTPException(status_code=404, detail="Trabalhador não encontrado no Banco de Talentos")
+    
+    # Verificar se trabalhador tem assinatura ativa
+    tem_assinatura = await verify_assinatura_ativa(trabalhador["id"], PlanType.TRABALHADOR_6MESES)
+    if not tem_assinatura:
+        raise HTTPException(status_code=400, detail="Trabalhador não possui assinatura ativa")
+    
+    # Verificar se já contactou este trabalhador
+    existing_contato = await db.contactos_banco_talentos.find_one({
+        "empresario_id": current_user.id,
+        "trabalhador_id": request.trabalhador_id
+    })
+    
+    if existing_contato:
+        # Retornar contato existente
+        return {
+            "success": True,
+            "message": "Trabalhador já foi contactado anteriormente",
+            "contato_id": existing_contato["id"],
+            "dados_contacto": {
+                "nome": trabalhador["nome"],
+                "email": trabalhador["email"],
+                "telefone": trabalhador["telefone"]
+            },
+            "primeira_vez": False
+        }
+    
+    # Criar novo contato
+    contato = ContatoBancoTalentos(
+        empresario_id=current_user.id,
+        trabalhador_id=request.trabalhador_id,
+        profissao_buscada=request.profissao_buscada,
+        mensagem_inicial=request.mensagem_inicial,
+        dados_contacto_liberados=True,
+        status=ContactoStatus.CONTACTADO,
+        contactado_at=datetime.utcnow()
+    )
+    
+    # Salvar contato
+    await db.contactos_banco_talentos.insert_one(contato.dict())
+    
+    # Incrementar contadores
+    await db.perfis_trabalhador.update_one(
+        {"usuario_id": request.trabalhador_id},
+        {"$inc": {"contactos_recebidos": 1}}
+    )
+    
+    await db.perfis_empresario.update_one(
+        {"usuario_id": current_user.id},
+        {"$inc": {"contactos_feitos": 1}}
+    )
+    
+    return {
+        "success": True,
+        "message": "Contato estabelecido com sucesso!",
+        "contato_id": contato.id,
+        "dados_contacto": {
+            "nome": trabalhador["nome"],
+            "email": trabalhador["email"],
+            "telefone": trabalhador["telefone"]
+        },
+        "primeira_vez": True
+    }
+
+
+# 5. Status das assinaturas
+@api_router.get("/banco-talentos/minha-assinatura")
+async def get_minha_assinatura(current_user: UsuarioResponse = Depends(get_current_user)):
+    """Obter status da minha assinatura do Banco de Talentos"""
+    
+    plano_type = PlanType.TRABALHADOR_6MESES if current_user.tipo == "trabalhador" else PlanType.EMPRESARIO_30DIAS
+    
+    # Buscar assinatura ativa
+    assinatura = await db.assinaturas.find_one({
+        "usuario_id": current_user.id,
+        "plano": plano_type,
+        "ativa": True,
+        "data_expira": {"$gt": datetime.utcnow()}
+    })
+    
+    if not assinatura:
+        return {
+            "tem_assinatura": False,
+            "tipo": current_user.tipo,
+            "plano_disponivel": {
+                "nome": "Banco de Talentos - 6 meses" if current_user.tipo == "trabalhador" else "Acesso Banco de Talentos - 30 dias",
+                "valor": PRECOS_BANCO_TALENTOS["trabalhador_6meses"] if current_user.tipo == "trabalhador" else PRECOS_BANCO_TALENTOS["empresario_30dias"],
+                "moeda": "EUR"
+            }
+        }
+    
+    return {
+        "tem_assinatura": True,
+        "tipo": current_user.tipo,
+        "assinatura": {
+            "id": assinatura["id"],
+            "plano": assinatura["plano"],
+            "valor_pago": assinatura["valor_pago"],
+            "data_inicio": assinatura["data_inicio"],
+            "data_expira": assinatura["data_expira"],
+            "dias_restantes": (assinatura["data_expira"] - datetime.utcnow()).days
+        }
+    }
+
+
+# ==================== BUSCA ROUTES (ORIGINAIS) ====================
 @api_router.get("/busca/trabalhadores")
 async def buscar_trabalhadores(
     profissao_id: Optional[str] = None,
@@ -792,6 +1310,15 @@ async def get_stats_geral():
     total_perfis_trabalhador = await db.perfis_trabalhador.count_documents({}) if "perfis_trabalhador" in await db.list_collection_names() else 0
     total_perfis_empresario = await db.perfis_empresario.count_documents({}) if "perfis_empresario" in await db.list_collection_names() else 0
     
+    # Stats do Banco de Talentos
+    total_banco_talentos = await db.usuarios.count_documents({"banco_talentos_ativo": True})
+    total_assinaturas_ativas = await db.assinaturas.count_documents({
+        "ativa": True,
+        "data_expira": {"$gt": datetime.utcnow()}
+    }) if "assinaturas" in await db.list_collection_names() else 0
+    
+    total_contactos_realizados = await db.contactos_banco_talentos.count_documents({}) if "contactos_banco_talentos" in await db.list_collection_names() else 0
+    
     return {
         "total_usuarios": total_usuarios,
         "total_trabalhadores": total_trabalhadores,
@@ -800,7 +1327,12 @@ async def get_stats_geral():
         "total_paises": total_paises,
         "total_profissoes": total_profissoes,
         "total_perfis_trabalhador": total_perfis_trabalhador,
-        "total_perfis_empresario": total_perfis_empresario
+        "total_perfis_empresario": total_perfis_empresario,
+        "banco_talentos": {
+            "total_trabalhadores_ativos": total_banco_talentos,
+            "total_assinaturas_ativas": total_assinaturas_ativas,
+            "total_contactos_realizados": total_contactos_realizados
+        }
     }
 
 
@@ -810,10 +1342,37 @@ async def get_dashboard_trabalhador(current_user: UsuarioResponse = Depends(get_
     # Buscar perfil
     perfil = await db.perfis_trabalhador.find_one({"usuario_id": current_user.id})
     
+    # Verificar assinatura do Banco de Talentos
+    tem_assinatura = await verify_assinatura_ativa(current_user.id, PlanType.TRABALHADOR_6MESES)
+    
+    # Buscar assinatura para detalhes
+    assinatura = None
+    if tem_assinatura:
+        assinatura = await db.assinaturas.find_one({
+            "usuario_id": current_user.id,
+            "plano": PlanType.TRABALHADOR_6MESES,
+            "ativa": True,
+            "data_expira": {"$gt": datetime.utcnow()}
+        })
+    
+    # Contatos recebidos
+    total_contactos = await db.contactos_banco_talentos.count_documents({
+        "trabalhador_id": current_user.id
+    }) if "contactos_banco_talentos" in await db.list_collection_names() else 0
+    
     # Stats básicas
     stats = {
         "tem_perfil": perfil is not None,
-        "banco_talentos_ativo": perfil.get("banco_talentos_ativo", False) if perfil else False,
+        "banco_talentos": {
+            "ativo": current_user.banco_talentos_ativo,
+            "tem_assinatura": tem_assinatura,
+            "assinatura": {
+                "data_expira": assinatura["data_expira"] if assinatura else None,
+                "dias_restantes": (assinatura["data_expira"] - datetime.utcnow()).days if assinatura else 0
+            } if assinatura else None,
+            "visualizacoes": perfil.get("visualizacoes", 0) if perfil else 0,
+            "contactos_recebidos": total_contactos
+        },
         "total_candidaturas": 0,  # Será implementado na próxima fase
         "candidaturas_pendentes": 0,
         "plano_ativo": current_user.plano_ativo,
@@ -829,9 +1388,37 @@ async def get_dashboard_empresario(current_user: UsuarioResponse = Depends(get_c
     # Buscar perfil
     perfil = await db.perfis_empresario.find_one({"usuario_id": current_user.id})
     
+    # Verificar assinatura do Banco de Talentos
+    tem_assinatura = await verify_assinatura_ativa(current_user.id, PlanType.EMPRESARIO_30DIAS)
+    
+    # Buscar assinatura para detalhes
+    assinatura = None
+    if tem_assinatura:
+        assinatura = await db.assinaturas.find_one({
+            "usuario_id": current_user.id,
+            "plano": PlanType.EMPRESARIO_30DIAS,
+            "ativa": True,
+            "data_expira": {"$gt": datetime.utcnow()}
+        })
+    
+    # Contatos realizados
+    total_contactos = await db.contactos_banco_talentos.count_documents({
+        "empresario_id": current_user.id
+    }) if "contactos_banco_talentos" in await db.list_collection_names() else 0
+    
     # Stats básicas
     stats = {
         "tem_perfil": perfil is not None,
+        "banco_talentos": {
+            "tem_acesso": current_user.acesso_banco_talentos,
+            "tem_assinatura": tem_assinatura,
+            "assinatura": {
+                "data_expira": assinatura["data_expira"] if assinatura else None,
+                "dias_restantes": (assinatura["data_expira"] - datetime.utcnow()).days if assinatura else 0
+            } if assinatura else None,
+            "buscas_realizadas": perfil.get("buscas_realizadas", 0) if perfil else 0,
+            "contactos_feitos": total_contactos
+        },
         "total_vagas": 0,  # Será implementado na próxima fase
         "vagas_ativas": 0,
         "total_candidaturas": 0,
@@ -864,9 +1451,9 @@ logger = logging.getLogger(__name__)
 # ==================== EVENTS ====================
 @app.on_event("startup")
 async def startup_event():
-    logger.info("Iniciando PMC Vagas API v2.0...")
+    logger.info("Iniciando PMC Vagas API v3.0 - Banco de Talentos...")
     await init_database()
-    logger.info("PMC Vagas API v2.0 iniciada com sucesso!")
+    logger.info("PMC Vagas API v3.0 iniciada com sucesso! Banco de Talentos ativo!")
 
 
 @app.on_event("shutdown")
