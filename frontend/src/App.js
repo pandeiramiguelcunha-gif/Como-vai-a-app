@@ -329,13 +329,78 @@ const AuthPage = () => {
           </button>
         </form>
 
-        {/* Banco de Talentos Info */}
-        <div className="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg">
-          <h3 className="font-semibold text-green-800 mb-2">🚀 Banco de Talentos Urgente</h3>
-          <div className="text-sm text-green-700 space-y-1">
-            <p>👷 <strong>Trabalhadores:</strong> €15 por 6 meses</p>
-            <p>🏢 <strong>Empresários:</strong> €25 por 30 dias</p>
-            <p className="text-xs">Conexão direta e imediata entre profissionais e empresas!</p>
+        {/* Destaques da Plataforma */}
+        <div className="mt-6 space-y-4">
+          {/* Banco de Talentos Info */}
+          <div className="p-4 bg-gradient-to-r from-green-500 to-blue-600 text-white rounded-lg">
+            <h3 className="font-bold text-lg mb-2">🚀 Banco de Talentos Urgente</h3>
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="bg-white/20 rounded-lg p-3">
+                <div className="font-semibold">👷 Trabalhadores</div>
+                <div className="text-green-100">€15 por 6 meses</div>
+                <div className="text-xs text-green-100">Apareça para empresários</div>
+              </div>
+              <div className="bg-white/20 rounded-lg p-3">
+                <div className="font-semibold">🏢 Empresários</div>
+                <div className="text-blue-100">€25 por 30 dias</div>
+                <div className="text-xs text-blue-100">Contato direto imediato</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Estatísticas em Tempo Real */}
+          <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+            <h4 className="font-semibold text-gray-800 mb-3">📊 Plataforma em Números</h4>
+            <div className="grid grid-cols-4 gap-2 text-center text-xs">
+              <div>
+                <div className="font-bold text-blue-600">{stats.total_usuarios || 0}</div>
+                <div className="text-gray-600">Usuários</div>
+              </div>
+              <div>
+                <div className="font-bold text-green-600">{stats.total_paises || 0}</div>
+                <div className="text-gray-600">Países</div>
+              </div>
+              <div>
+                <div className="font-bold text-purple-600">{stats.total_profissoes || 0}</div>
+                <div className="text-gray-600">Profissões</div>
+              </div>
+              <div>
+                <div className="font-bold text-orange-600">{stats.banco_talentos?.total_contactos_realizados || 0}</div>
+                <div className="text-gray-600">Contatos</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Top Profissões */}
+          {professions.length > 0 && (
+            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+              <h4 className="font-semibold text-blue-800 mb-3">⭐ Profissões em Destaque</h4>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                {professions.map(prof => (
+                  <div key={prof.id} className="flex justify-between items-center">
+                    <span className="text-blue-700">
+                      {prof.especial_africa && '🛒'} {prof.nome}
+                    </span>
+                    <span className="text-blue-600 font-medium">{prof.contador_profissionais}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Países Disponíveis */}
+          <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg">
+            <h4 className="font-semibold text-purple-800 mb-3">🌍 Países Disponíveis</h4>
+            <div className="flex flex-wrap gap-1 text-sm">
+              {countries.slice(0, 10).map(country => (
+                <span key={country.id} className="bg-purple-100 text-purple-700 px-2 py-1 rounded-full text-xs">
+                  {country.bandeira} {country.nome}
+                </span>
+              ))}
+              {countries.length > 10 && (
+                <span className="text-purple-600 text-xs">+{countries.length - 10} mais...</span>
+              )}
+            </div>
           </div>
         </div>
       </div>
