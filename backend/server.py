@@ -670,8 +670,6 @@ async def buscar_trabalhadores(
     limit: Optional[int] = 20
 ):
     """Buscar trabalhadores com filtros"""
-    pipeline = []
-    
     # Filtro base - apenas perfis visíveis
     match_filter = {"visivel_empresarios": True}
     
@@ -687,31 +685,42 @@ async def buscar_trabalhadores(
     if banco_talentos is not None:
         match_filter["banco_talentos_ativo"] = banco_talentos
     
-    pipeline.append({"$match": match_filter})
+    # Buscar perfis de trabalhadores
+    perfis = await db.perfis_trabalhador.find(match_filter).to_list(limit or 100)
     
-    # Join com usuários
-    pipeline.append({
-        "$lookup": {
-            "from": "usuarios",
-            "localField": "usuario_id",
-            "foreignField": "id",
-            "as": "usuario"
-        }
-    })
+    # Buscar dados dos usuários
+    result = []
+    for perfil in perfis:
+        usuario = await db.usuarios.find_one({"id": perfil["usuario_id"], "ativo": True})
+        if usuario:
+            # Filtro por país se especificado
+            if pais_id and usuario["pais_id"] != pais_id:
+                continue
+                
+            # Remover campos sensíveis do usuário
+            usuario_safe = {
+                "id": usuario["id"],
+                "nome": usuario["nome"],
+                "telefone": usuario["telefone"],
+                "pais_id": usuario["pais_id"],
+                "tipo": usuario["tipo"]
+            }
+            
+            # Combinar dados do perfil com dados do usuário
+            trabalhador = {
+                "perfil_id": perfil["id"],
+                "usuario": usuario_safe,
+                "profissao_ids": perfil["profissao_ids"],
+                "experiencia_anos": perfil["experiencia_anos"],
+                "descricao": perfil["descricao"],
+                "disponibilidade": perfil["disponibilidade"],
+                "salario_minimo": perfil.get("salario_minimo"),
+                "banco_talentos_ativo": perfil["banco_talentos_ativo"],
+                "habilidades": perfil.get("habilidades", [])
+            }
+            result.append(trabalhador)
     
-    pipeline.append({"$unwind": "$usuario"})
-    
-    # Filtro por país se especificado
-    if pais_id:
-        pipeline.append({"$match": {"usuario.pais_id": pais_id}})
-    
-    # Limitar resultados
-    if limit:
-        pipeline.append({"$limit": limit})
-    
-    trabalhadores = await db.perfis_trabalhador.aggregate(pipeline).to_list(limit or 100)
-    
-    return trabalhadores
+    return result
 
 
 @api_router.get("/busca/empresarios")
