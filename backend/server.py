@@ -1,4 +1,5 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -11,6 +12,7 @@ import uuid
 from datetime import datetime, timedelta
 from enum import Enum
 import bcrypt
+from jose import JWTError, jwt
 
 
 ROOT_DIR = Path(__file__).parent
@@ -21,8 +23,16 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
+# JWT Configuration
+SECRET_KEY = os.environ.get('SECRET_KEY', 'pmc-vagas-secret-key-2025')
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 30
+
+# Security
+security = HTTPBearer()
+
 # Create the main app without a prefix
-app = FastAPI(title="PMC Vagas API", version="1.0.0")
+app = FastAPI(title="PMC Vagas API", version="2.0.0")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
@@ -90,7 +100,9 @@ class PerfilTrabalhador(BaseModel):
     salario_minimo: Optional[float] = None
     banco_talentos_ativo: bool = False
     visivel_empresarios: bool = True
+    habilidades: List[str] = []
     created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 class PerfilEmpresario(BaseModel):
@@ -100,7 +112,10 @@ class PerfilEmpresario(BaseModel):
     setor: str
     descricao_empresa: Optional[str] = ""
     website: Optional[str] = ""
+    tamanho_empresa: Optional[str] = ""  # "startup", "pequena", "media", "grande"
+    ano_fundacao: Optional[int] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 class Vaga(BaseModel):
@@ -144,6 +159,15 @@ class Pagamento(BaseModel):
 
 
 # ==================== REQUEST/RESPONSE MODELS ====================
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+
+class TokenData(BaseModel):
+    email: Optional[str] = None
+
+
 class PaisResponse(BaseModel):
     id: str
     nome: str
@@ -184,6 +208,70 @@ class UsuarioResponse(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+
+
+class PerfilTrabalhadorCreate(BaseModel):
+    profissao_ids: List[str]
+    experiencia_anos: Optional[int] = 0
+    descricao: Optional[str] = ""
+    disponibilidade: str = "imediata"
+    salario_minimo: Optional[float] = None
+    banco_talentos_ativo: bool = False
+    visivel_empresarios: bool = True
+    habilidades: List[str] = []
+
+
+class PerfilTrabalhadorUpdate(BaseModel):
+    profissao_ids: Optional[List[str]] = None
+    experiencia_anos: Optional[int] = None
+    descricao: Optional[str] = None
+    disponibilidade: Optional[str] = None
+    salario_minimo: Optional[float] = None
+    banco_talentos_ativo: Optional[bool] = None
+    visivel_empresarios: Optional[bool] = None
+    habilidades: Optional[List[str]] = None
+
+
+class PerfilTrabalhadorResponse(BaseModel):
+    id: str
+    usuario_id: str
+    profissao_ids: List[str]
+    experiencia_anos: int
+    descricao: str
+    disponibilidade: str
+    salario_minimo: Optional[float]
+    banco_talentos_ativo: bool
+    visivel_empresarios: bool
+    habilidades: List[str]
+
+
+class PerfilEmpresarioCreate(BaseModel):
+    nome_empresa: str
+    setor: str
+    descricao_empresa: Optional[str] = ""
+    website: Optional[str] = ""
+    tamanho_empresa: Optional[str] = ""
+    ano_fundacao: Optional[int] = None
+
+
+class PerfilEmpresarioUpdate(BaseModel):
+    nome_empresa: Optional[str] = None
+    setor: Optional[str] = None
+    descricao_empresa: Optional[str] = None
+    website: Optional[str] = None
+    tamanho_empresa: Optional[str] = None
+    ano_fundacao: Optional[int] = None
+
+
+class PerfilEmpresarioResponse(BaseModel):
+    id: str
+    usuario_id: str
+    nome_empresa: str
+    setor: str
+    descricao_empresa: str
+    website: str
+    tamanho_empresa: str
+    ano_fundacao: Optional[int]
 
 
 # ==================== DADOS INICIAIS ====================
@@ -238,6 +326,61 @@ def verify_password(password: str, hashed: str) -> bool:
     return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
 
 
+def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
+    """Criar JWT token"""
+    to_encode = data.copy()
+    if expires_delta:
+        expire = datetime.utcnow() + expires_delta
+    else:
+        expire = datetime.utcnow() + timedelta(minutes=15)
+    to_encode.update({"exp": expire})
+    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    return encoded_jwt
+
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Obter usuário atual através do JWT token"""
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Token inválido",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        token = credentials.credentials
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        email: str = payload.get("sub")
+        if email is None:
+            raise credentials_exception
+        token_data = TokenData(email=email)
+    except JWTError:
+        raise credentials_exception
+    
+    user = await db.usuarios.find_one({"email": token_data.email, "ativo": True})
+    if user is None:
+        raise credentials_exception
+    return UsuarioResponse(**user)
+
+
+async def get_current_trabalhador(current_user: UsuarioResponse = Depends(get_current_user)):
+    """Verificar se usuário atual é trabalhador"""
+    if current_user.tipo != UserType.TRABALHADOR:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso apenas para trabalhadores"
+        )
+    return current_user
+
+
+async def get_current_empresario(current_user: UsuarioResponse = Depends(get_current_user)):
+    """Verificar se usuário atual é empresário"""
+    if current_user.tipo != UserType.EMPRESARIO:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso apenas para empresários"
+        )
+    return current_user
+
+
 async def init_database():
     """Inicializar dados base no banco"""
     # Verificar se já existem países
@@ -260,7 +403,7 @@ async def init_database():
 # ==================== ROUTES ====================
 @api_router.get("/")
 async def root():
-    return {"message": "PMC Vagas API - Sistema de Empregos Internacional", "version": "1.0.0"}
+    return {"message": "PMC Vagas API - Sistema de Empregos Internacional", "version": "2.0.0"}
 
 
 # ==================== PAÍSES ROUTES ====================
@@ -341,7 +484,7 @@ async def criar_usuario(usuario_data: UsuarioCreate):
     return UsuarioResponse(**usuario.dict())
 
 
-@api_router.post("/usuarios/login")
+@api_router.post("/usuarios/login", response_model=Token)
 async def login_usuario(login_data: LoginRequest):
     """Login de usuário"""
     # Buscar usuário
@@ -359,10 +502,19 @@ async def login_usuario(login_data: LoginRequest):
             detail="Email ou senha incorretos"
         )
     
-    return {
-        "message": "Login realizado com sucesso",
-        "usuario": UsuarioResponse(**usuario)
-    }
+    # Criar token JWT
+    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = create_access_token(
+        data={"sub": usuario["email"]}, expires_delta=access_token_expires
+    )
+    
+    return {"access_token": access_token, "token_type": "bearer"}
+
+
+@api_router.get("/usuarios/me", response_model=UsuarioResponse)
+async def get_me(current_user: UsuarioResponse = Depends(get_current_user)):
+    """Obter dados do usuário atual"""
+    return current_user
 
 
 @api_router.get("/usuarios/{usuario_id}", response_model=UsuarioResponse)
@@ -372,6 +524,241 @@ async def get_usuario(usuario_id: str):
     if not usuario:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
     return UsuarioResponse(**usuario)
+
+
+# ==================== PERFIL TRABALHADOR ROUTES ====================
+@api_router.post("/perfil/trabalhador", response_model=PerfilTrabalhadorResponse)
+async def criar_perfil_trabalhador(
+    perfil_data: PerfilTrabalhadorCreate,
+    current_user: UsuarioResponse = Depends(get_current_trabalhador)
+):
+    """Criar perfil de trabalhador"""
+    # Verificar se já tem perfil
+    existing_perfil = await db.perfis_trabalhador.find_one({"usuario_id": current_user.id})
+    if existing_perfil:
+        raise HTTPException(status_code=400, detail="Perfil de trabalhador já existe")
+    
+    # Verificar se profissões existem
+    for prof_id in perfil_data.profissao_ids:
+        profissao = await db.profissoes.find_one({"id": prof_id, "ativa": True})
+        if not profissao:
+            raise HTTPException(status_code=400, detail=f"Profissão {prof_id} não encontrada")
+    
+    # Criar perfil
+    perfil = PerfilTrabalhador(
+        usuario_id=current_user.id,
+        **perfil_data.dict()
+    )
+    
+    # Inserir no banco
+    await db.perfis_trabalhador.insert_one(perfil.dict())
+    
+    return PerfilTrabalhadorResponse(**perfil.dict())
+
+
+@api_router.get("/perfil/trabalhador/me", response_model=PerfilTrabalhadorResponse)
+async def get_meu_perfil_trabalhador(current_user: UsuarioResponse = Depends(get_current_trabalhador)):
+    """Obter meu perfil de trabalhador"""
+    perfil = await db.perfis_trabalhador.find_one({"usuario_id": current_user.id})
+    if not perfil:
+        raise HTTPException(status_code=404, detail="Perfil de trabalhador não encontrado")
+    return PerfilTrabalhadorResponse(**perfil)
+
+
+@api_router.put("/perfil/trabalhador/me", response_model=PerfilTrabalhadorResponse)
+async def atualizar_perfil_trabalhador(
+    perfil_update: PerfilTrabalhadorUpdate,
+    current_user: UsuarioResponse = Depends(get_current_trabalhador)
+):
+    """Atualizar meu perfil de trabalhador"""
+    # Buscar perfil existente
+    perfil = await db.perfis_trabalhador.find_one({"usuario_id": current_user.id})
+    if not perfil:
+        raise HTTPException(status_code=404, detail="Perfil de trabalhador não encontrado")
+    
+    # Preparar dados para atualização
+    update_data = perfil_update.dict(exclude_unset=True)
+    if update_data:
+        update_data["updated_at"] = datetime.utcnow()
+        
+        # Verificar profissões se foram fornecidas
+        if "profissao_ids" in update_data:
+            for prof_id in update_data["profissao_ids"]:
+                profissao = await db.profissoes.find_one({"id": prof_id, "ativa": True})
+                if not profissao:
+                    raise HTTPException(status_code=400, detail=f"Profissão {prof_id} não encontrada")
+        
+        # Atualizar
+        await db.perfis_trabalhador.update_one(
+            {"usuario_id": current_user.id},
+            {"$set": update_data}
+        )
+    
+    # Retornar perfil atualizado
+    perfil_atualizado = await db.perfis_trabalhador.find_one({"usuario_id": current_user.id})
+    return PerfilTrabalhadorResponse(**perfil_atualizado)
+
+
+# ==================== PERFIL EMPRESÁRIO ROUTES ====================
+@api_router.post("/perfil/empresario", response_model=PerfilEmpresarioResponse)
+async def criar_perfil_empresario(
+    perfil_data: PerfilEmpresarioCreate,
+    current_user: UsuarioResponse = Depends(get_current_empresario)
+):
+    """Criar perfil de empresário"""
+    # Verificar se já tem perfil
+    existing_perfil = await db.perfis_empresario.find_one({"usuario_id": current_user.id})
+    if existing_perfil:
+        raise HTTPException(status_code=400, detail="Perfil de empresário já existe")
+    
+    # Criar perfil
+    perfil = PerfilEmpresario(
+        usuario_id=current_user.id,
+        **perfil_data.dict()
+    )
+    
+    # Inserir no banco
+    await db.perfis_empresario.insert_one(perfil.dict())
+    
+    return PerfilEmpresarioResponse(**perfil.dict())
+
+
+@api_router.get("/perfil/empresario/me", response_model=PerfilEmpresarioResponse)
+async def get_meu_perfil_empresario(current_user: UsuarioResponse = Depends(get_current_empresario)):
+    """Obter meu perfil de empresário"""
+    perfil = await db.perfis_empresario.find_one({"usuario_id": current_user.id})
+    if not perfil:
+        raise HTTPException(status_code=404, detail="Perfil de empresário não encontrado")
+    return PerfilEmpresarioResponse(**perfil)
+
+
+@api_router.put("/perfil/empresario/me", response_model=PerfilEmpresarioResponse)
+async def atualizar_perfil_empresario(
+    perfil_update: PerfilEmpresarioUpdate,
+    current_user: UsuarioResponse = Depends(get_current_empresario)
+):
+    """Atualizar meu perfil de empresário"""
+    # Buscar perfil existente
+    perfil = await db.perfis_empresario.find_one({"usuario_id": current_user.id})
+    if not perfil:
+        raise HTTPException(status_code=404, detail="Perfil de empresário não encontrado")
+    
+    # Preparar dados para atualização
+    update_data = perfil_update.dict(exclude_unset=True)
+    if update_data:
+        update_data["updated_at"] = datetime.utcnow()
+        
+        # Atualizar
+        await db.perfis_empresario.update_one(
+            {"usuario_id": current_user.id},
+            {"$set": update_data}
+        )
+    
+    # Retornar perfil atualizado
+    perfil_atualizado = await db.perfis_empresario.find_one({"usuario_id": current_user.id})
+    return PerfilEmpresarioResponse(**perfil_atualizado)
+
+
+# ==================== BUSCA ROUTES ====================
+@api_router.get("/busca/trabalhadores")
+async def buscar_trabalhadores(
+    profissao_id: Optional[str] = None,
+    pais_id: Optional[str] = None,
+    experiencia_min: Optional[int] = None,
+    disponibilidade: Optional[str] = None,
+    banco_talentos: Optional[bool] = None,
+    limit: Optional[int] = 20
+):
+    """Buscar trabalhadores com filtros"""
+    pipeline = []
+    
+    # Filtro base - apenas perfis visíveis
+    match_filter = {"visivel_empresarios": True}
+    
+    if profissao_id:
+        match_filter["profissao_ids"] = profissao_id
+    
+    if disponibilidade:
+        match_filter["disponibilidade"] = disponibilidade
+        
+    if experiencia_min:
+        match_filter["experiencia_anos"] = {"$gte": experiencia_min}
+        
+    if banco_talentos is not None:
+        match_filter["banco_talentos_ativo"] = banco_talentos
+    
+    pipeline.append({"$match": match_filter})
+    
+    # Join com usuários
+    pipeline.append({
+        "$lookup": {
+            "from": "usuarios",
+            "localField": "usuario_id",
+            "foreignField": "id",
+            "as": "usuario"
+        }
+    })
+    
+    pipeline.append({"$unwind": "$usuario"})
+    
+    # Filtro por país se especificado
+    if pais_id:
+        pipeline.append({"$match": {"usuario.pais_id": pais_id}})
+    
+    # Limitar resultados
+    if limit:
+        pipeline.append({"$limit": limit})
+    
+    trabalhadores = await db.perfis_trabalhador.aggregate(pipeline).to_list(limit or 100)
+    
+    return trabalhadores
+
+
+@api_router.get("/busca/empresarios")
+async def buscar_empresarios(
+    setor: Optional[str] = None,
+    pais_id: Optional[str] = None,
+    tamanho_empresa: Optional[str] = None,
+    limit: Optional[int] = 20
+):
+    """Buscar empresários com filtros"""
+    pipeline = []
+    
+    # Filtro base
+    match_filter = {}
+    
+    if setor:
+        match_filter["setor"] = {"$regex": setor, "$options": "i"}
+        
+    if tamanho_empresa:
+        match_filter["tamanho_empresa"] = tamanho_empresa
+    
+    if match_filter:
+        pipeline.append({"$match": match_filter})
+    
+    # Join com usuários
+    pipeline.append({
+        "$lookup": {
+            "from": "usuarios",
+            "localField": "usuario_id",
+            "foreignField": "id",
+            "as": "usuario"
+        }
+    })
+    
+    pipeline.append({"$unwind": "$usuario"})
+    
+    # Filtro por país se especificado
+    if pais_id:
+        pipeline.append({"$match": {"usuario.pais_id": pais_id}})
+    
+    # Limitar resultados
+    if limit:
+        pipeline.append({"$limit": limit})
+    
+    empresarios = await db.perfis_empresario.aggregate(pipeline).to_list(limit or 100)
+    
+    return empresarios
 
 
 # ==================== STATS ROUTES ====================
@@ -385,14 +772,58 @@ async def get_stats_geral():
     total_paises = await db.paises.count_documents({"ativo": True})
     total_profissoes = await db.profissoes.count_documents({"ativa": True})
     
+    # Stats de perfis
+    total_perfis_trabalhador = await db.perfis_trabalhador.count_documents({}) if "perfis_trabalhador" in await db.list_collection_names() else 0
+    total_perfis_empresario = await db.perfis_empresario.count_documents({}) if "perfis_empresario" in await db.list_collection_names() else 0
+    
     return {
         "total_usuarios": total_usuarios,
         "total_trabalhadores": total_trabalhadores,
         "total_empresarios": total_empresarios,
         "total_vagas_ativas": total_vagas,
         "total_paises": total_paises,
-        "total_profissoes": total_profissoes
+        "total_profissoes": total_profissoes,
+        "total_perfis_trabalhador": total_perfis_trabalhador,
+        "total_perfis_empresario": total_perfis_empresario
     }
+
+
+@api_router.get("/dashboard/trabalhador")
+async def get_dashboard_trabalhador(current_user: UsuarioResponse = Depends(get_current_trabalhador)):
+    """Dashboard para trabalhador"""
+    # Buscar perfil
+    perfil = await db.perfis_trabalhador.find_one({"usuario_id": current_user.id})
+    
+    # Stats básicas
+    stats = {
+        "tem_perfil": perfil is not None,
+        "banco_talentos_ativo": perfil.get("banco_talentos_ativo", False) if perfil else False,
+        "total_candidaturas": 0,  # Será implementado na próxima fase
+        "candidaturas_pendentes": 0,
+        "plano_ativo": current_user.plano_ativo,
+        "plano_expira": current_user.plano_expira
+    }
+    
+    return stats
+
+
+@api_router.get("/dashboard/empresario")
+async def get_dashboard_empresario(current_user: UsuarioResponse = Depends(get_current_empresario)):
+    """Dashboard para empresário"""
+    # Buscar perfil
+    perfil = await db.perfis_empresario.find_one({"usuario_id": current_user.id})
+    
+    # Stats básicas
+    stats = {
+        "tem_perfil": perfil is not None,
+        "total_vagas": 0,  # Será implementado na próxima fase
+        "vagas_ativas": 0,
+        "total_candidaturas": 0,
+        "plano_ativo": current_user.plano_ativo,
+        "plano_expira": current_user.plano_expira
+    }
+    
+    return stats
 
 
 # Include the router in the main app
@@ -417,9 +848,9 @@ logger = logging.getLogger(__name__)
 # ==================== EVENTS ====================
 @app.on_event("startup")
 async def startup_event():
-    logger.info("Iniciando PMC Vagas API...")
+    logger.info("Iniciando PMC Vagas API v2.0...")
     await init_database()
-    logger.info("PMC Vagas API iniciada com sucesso!")
+    logger.info("PMC Vagas API v2.0 iniciada com sucesso!")
 
 
 @app.on_event("shutdown")
