@@ -1492,6 +1492,363 @@ async def get_dashboard_empresario(current_user: UsuarioResponse = Depends(get_c
     return stats
 
 
+# ==================== VAGAS ROUTES ====================
+
+# Request/Response models para Vagas
+class VagaCreate(BaseModel):
+    titulo: str
+    profissao_id: str
+    pais_id: str
+    cidade: str
+    salario: float
+    moeda: str = "EUR"
+    descricao: str
+    requisitos: List[str] = []
+    beneficios: List[str] = []
+    tipo_contrato: str = "efetivo"
+    vagas_disponiveis: int = 1
+    destaque: bool = False
+
+class VagaResponse(BaseModel):
+    id: str
+    empresario_id: str
+    titulo: str
+    profissao_id: str
+    pais_id: str
+    cidade: str
+    salario: float
+    moeda: str
+    descricao: str
+    requisitos: List[str]
+    beneficios: List[str]
+    tipo_contrato: str
+    status: str
+    vagas_disponiveis: int
+    candidaturas: int
+    destaque: bool
+    views: int
+    created_at: datetime
+    expires_at: Optional[datetime]
+
+@api_router.post("/vagas", response_model=VagaResponse)
+async def criar_vaga(
+    vaga_data: VagaCreate,
+    current_user: UsuarioResponse = Depends(get_current_empresario)
+):
+    """Criar nova vaga de emprego"""
+    # Verificar se profissão e país existem
+    profissao = await db.profissoes.find_one({"id": vaga_data.profissao_id, "ativa": True})
+    if not profissao:
+        raise HTTPException(status_code=404, detail="Profissão não encontrada")
+    
+    pais = await db.paises.find_one({"id": vaga_data.pais_id, "ativo": True})
+    if not pais:
+        raise HTTPException(status_code=404, detail="País não encontrado")
+    
+    # Criar vaga
+    vaga = Vaga(
+        empresario_id=current_user.id,
+        **vaga_data.dict()
+    )
+    
+    # Se for destaque, processar pagamento
+    if vaga_data.destaque:
+        # Simulação de pagamento para destaque (€50 por 30 dias)
+        valor_destaque = 50.0
+        payment_result = await processar_pagamento_mock(valor_destaque, "EUR")
+        
+        if payment_result["success"]:
+            vaga.valor_destaque = valor_destaque
+            vaga.destaque_expira = datetime.utcnow() + timedelta(days=30)
+        else:
+            vaga.destaque = False
+    
+    # Salvar vaga
+    await db.vagas.insert_one(vaga.dict())
+    
+    return VagaResponse(**vaga.dict())
+
+
+@api_router.get("/vagas", response_model=List[VagaResponse])
+async def listar_vagas(
+    profissao_id: Optional[str] = None,
+    pais_id: Optional[str] = None,
+    cidade: Optional[str] = None,
+    salario_min: Optional[float] = None,
+    salario_max: Optional[float] = None,
+    tipo_contrato: Optional[str] = None,
+    apenas_destaque: Optional[bool] = False,
+    limit: int = 20,
+    offset: int = 0
+):
+    """Listar vagas com filtros - DESTAQUES APARECEM PRIMEIRO"""
+    # Construir filtros
+    match_filter = {"status": "ativa"}
+    
+    if profissao_id:
+        match_filter["profissao_id"] = profissao_id
+    if pais_id:
+        match_filter["pais_id"] = pais_id
+    if cidade:
+        match_filter["cidade"] = {"$regex": cidade, "$options": "i"}
+    if tipo_contrato:
+        match_filter["tipo_contrato"] = tipo_contrato
+    if salario_min:
+        match_filter["salario"] = {"$gte": salario_min}
+    if salario_max:
+        if "salario" in match_filter:
+            match_filter["salario"]["$lte"] = salario_max
+        else:
+            match_filter["salario"] = {"$lte": salario_max}
+    if apenas_destaque:
+        match_filter["destaque"] = True
+        match_filter["destaque_expira"] = {"$gt": datetime.utcnow()}
+    
+    # Buscar vagas - DESTAQUES PRIMEIRO
+    pipeline = [
+        {"$match": match_filter},
+        {"$addFields": {
+            "destaque_valido": {
+                "$cond": {
+                    "if": {
+                        "$and": [
+                            {"$eq": ["$destaque", True]},
+                            {"$gt": ["$destaque_expira", datetime.utcnow()]}
+                        ]
+                    },
+                    "then": 1,
+                    "else": 0
+                }
+            }
+        }},
+        {"$sort": {
+            "destaque_valido": -1,  # Destaques primeiro
+            "created_at": -1        # Mais recentes primeiro
+        }},
+        {"$skip": offset},
+        {"$limit": limit}
+    ]
+    
+    vagas = await db.vagas.aggregate(pipeline).to_list(limit)
+    
+    return [VagaResponse(**vaga) for vaga in vagas]
+
+
+@api_router.get("/vagas/{vaga_id}", response_model=VagaResponse)
+async def get_vaga(vaga_id: str):
+    """Obter detalhes de uma vaga específica"""
+    vaga = await db.vagas.find_one({"id": vaga_id, "status": "ativa"})
+    if not vaga:
+        raise HTTPException(status_code=404, detail="Vaga não encontrada")
+    
+    # Incrementar views
+    await db.vagas.update_one(
+        {"id": vaga_id},
+        {"$inc": {"views": 1}}
+    )
+    vaga["views"] += 1
+    
+    return VagaResponse(**vaga)
+
+
+@api_router.post("/vagas/{vaga_id}/candidatar")
+async def candidatar_vaga(
+    vaga_id: str,
+    mensagem: Optional[str] = "",
+    current_user: UsuarioResponse = Depends(get_current_trabalhador)
+):
+    """Candidatar-se a uma vaga"""
+    # Verificar se vaga existe
+    vaga = await db.vagas.find_one({"id": vaga_id, "status": "ativa"})
+    if not vaga:
+        raise HTTPException(status_code=404, detail="Vaga não encontrada")
+    
+    # Verificar se já se candidatou
+    existing = await db.candidaturas.find_one({
+        "vaga_id": vaga_id,
+        "trabalhador_id": current_user.id
+    })
+    if existing:
+        raise HTTPException(status_code=400, detail="Já candidatado a esta vaga")
+    
+    # Criar candidatura
+    candidatura = Candidatura(
+        vaga_id=vaga_id,
+        trabalhador_id=current_user.id,
+        mensagem=mensagem
+    )
+    
+    # Salvar candidatura
+    await db.candidaturas.insert_one(candidatura.dict())
+    
+    # Incrementar contador na vaga
+    await db.vagas.update_one(
+        {"id": vaga_id},
+        {"$inc": {"candidaturas": 1}}
+    )
+    
+    return {"message": "Candidatura enviada com sucesso!", "candidatura_id": candidatura.id}
+
+
+@api_router.get("/minhas-vagas", response_model=List[VagaResponse])
+async def get_minhas_vagas(current_user: UsuarioResponse = Depends(get_current_empresario)):
+    """Listar vagas do empresário atual"""
+    vagas = await db.vagas.find({"empresario_id": current_user.id}).sort("created_at", -1).to_list(100)
+    return [VagaResponse(**vaga) for vaga in vagas]
+
+
+@api_router.get("/minhas-candidaturas")
+async def get_minhas_candidaturas(current_user: UsuarioResponse = Depends(get_current_trabalhador)):
+    """Listar candidaturas do trabalhador atual"""
+    pipeline = [
+        {"$match": {"trabalhador_id": current_user.id}},
+        {"$lookup": {
+            "from": "vagas",
+            "localField": "vaga_id",
+            "foreignField": "id",
+            "as": "vaga"
+        }},
+        {"$unwind": "$vaga"},
+        {"$sort": {"created_at": -1}}
+    ]
+    
+    candidaturas = await db.candidaturas.aggregate(pipeline).to_list(100)
+    return candidaturas
+
+
+# ==================== PERFIS ROUTES (EDITAR) ====================
+
+@api_router.get("/meu-perfil-completo")
+async def get_meu_perfil_completo(current_user: UsuarioResponse = Depends(get_current_user)):
+    """Obter perfil completo para edição"""
+    if current_user.tipo == "trabalhador":
+        perfil = await db.perfis_trabalhador.find_one({"usuario_id": current_user.id})
+        return {
+            "usuario": current_user.dict(),
+            "perfil": perfil,
+            "tipo": "trabalhador"
+        }
+    else:
+        perfil = await db.perfis_empresario.find_one({"usuario_id": current_user.id})
+        return {
+            "usuario": current_user.dict(),
+            "perfil": perfil,
+            "tipo": "empresario"
+        }
+
+
+# ==================== RELATÓRIOS ROUTES ====================
+
+@api_router.get("/relatorios/trabalhador")
+async def get_relatorios_trabalhador(current_user: UsuarioResponse = Depends(get_current_trabalhador)):
+    """Relatórios para trabalhador"""
+    # Buscar candidaturas
+    candidaturas = await db.candidaturas.find({"trabalhador_id": current_user.id}).to_list(100)
+    
+    # Buscar perfil
+    perfil = await db.perfis_trabalhador.find_one({"usuario_id": current_user.id})
+    
+    # Estatísticas por mês (últimos 6 meses)
+    from collections import defaultdict
+    import calendar
+    
+    stats_por_mes = defaultdict(int)
+    visualizacoes_mes = defaultdict(int)
+    
+    for candidatura in candidaturas:
+        mes = candidatura["created_at"].strftime("%Y-%m")
+        stats_por_mes[mes] += 1
+    
+    return {
+        "total_candidaturas": len(candidaturas),
+        "candidaturas_pendentes": len([c for c in candidaturas if c["status"] == "pendente"]),
+        "candidaturas_aceitas": len([c for c in candidaturas if c["status"] == "aceita"]),
+        "visualizacoes_perfil": perfil.get("visualizacoes", 0) if perfil else 0,
+        "contactos_recebidos": perfil.get("contactos_recebidos", 0) if perfil else 0,
+        "banco_talentos_ativo": current_user.banco_talentos_ativo,
+        "candidaturas_por_mes": dict(stats_por_mes),
+        "plano_ativo": current_user.plano_ativo,
+        "plano_expira": current_user.plano_expira
+    }
+
+
+@api_router.get("/relatorios/empresario")
+async def get_relatorios_empresario(current_user: UsuarioResponse = Depends(get_current_empresario)):
+    """Relatórios para empresário"""
+    # Buscar vagas
+    vagas = await db.vagas.find({"empresario_id": current_user.id}).to_list(100)
+    
+    # Buscar candidaturas das vagas
+    vaga_ids = [vaga["id"] for vaga in vagas]
+    candidaturas = await db.candidaturas.find({"vaga_id": {"$in": vaga_ids}}).to_list(1000)
+    
+    # Buscar perfil
+    perfil = await db.perfis_empresario.find_one({"usuario_id": current_user.id})
+    
+    # Estatísticas
+    vagas_ativas = len([v for v in vagas if v["status"] == "ativa"])
+    vagas_destaque = len([v for v in vagas if v.get("destaque", False)])
+    total_views = sum(v.get("views", 0) for v in vagas)
+    
+    return {
+        "total_vagas": len(vagas),
+        "vagas_ativas": vagas_ativas,
+        "vagas_destaque": vagas_destaque,
+        "total_candidaturas": len(candidaturas),
+        "candidaturas_pendentes": len([c for c in candidaturas if c["status"] == "pendente"]),
+        "total_views_vagas": total_views,
+        "buscas_banco_talentos": perfil.get("buscas_realizadas", 0) if perfil else 0,
+        "contactos_banco_talentos": perfil.get("contactos_feitos", 0) if perfil else 0,
+        "acesso_banco_talentos": current_user.acesso_banco_talentos,
+        "plano_ativo": current_user.plano_ativo,
+        "plano_expira": current_user.plano_expira
+    }
+
+
+# ==================== ESTATÍSTICAS DETALHADAS ====================
+
+@api_router.get("/estatisticas/plataforma")
+async def get_estatisticas_detalhadas():
+    """Estatísticas detalhadas da plataforma"""
+    # Stats básicas
+    stats_basicas = await get_stats_geral()
+    
+    # Vagas por profissão
+    pipeline_vagas = [
+        {"$match": {"status": "ativa"}},
+        {"$group": {"_id": "$profissao_id", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}},
+        {"$limit": 10}
+    ]
+    vagas_por_profissao = await db.vagas.aggregate(pipeline_vagas).to_list(10)
+    
+    # Usuários por país
+    pipeline_paises = [
+        {"$match": {"ativo": True}},
+        {"$group": {"_id": "$pais_id", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}}
+    ]
+    usuarios_por_pais = await db.usuarios.aggregate(pipeline_paises).to_list(20)
+    
+    # Candidaturas últimos 30 dias
+    trinta_dias = datetime.utcnow() - timedelta(days=30)
+    candidaturas_recentes = await db.candidaturas.count_documents({
+        "created_at": {"$gte": trinta_dias}
+    }) if "candidaturas" in await db.list_collection_names() else 0
+    
+    return {
+        **stats_basicas,
+        "vagas_por_profissao": vagas_por_profissao,
+        "usuarios_por_pais": usuarios_por_pais,
+        "candidaturas_ultimos_30_dias": candidaturas_recentes,
+        "crescimento_mensal": {
+            "usuarios": 15,  # Mockado
+            "vagas": 23,
+            "candidaturas": 35
+        }
+    }
+
+
 # Include the router in the main app
 app.include_router(api_router)
 
