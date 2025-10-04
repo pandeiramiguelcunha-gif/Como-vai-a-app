@@ -604,11 +604,31 @@ const TrabalhadorDashboard = ({ stats }) => {
         </div>
       </div>
 
-      {/* Modal do Banco de Talentos */}
+      {/* Modals */}
       {showBancoTalentos && (
         <BancoTalentosModal 
           tipo="trabalhador" 
           onClose={() => setShowBancoTalentos(false)} 
+        />
+      )}
+
+      {showEditarPerfil && (
+        <EditarPerfilModal 
+          tipo="trabalhador" 
+          onClose={() => setShowEditarPerfil(false)} 
+        />
+      )}
+
+      {showBuscarVagas && (
+        <BuscarVagasModal 
+          onClose={() => setShowBuscarVagas(false)} 
+        />
+      )}
+
+      {showRelatorios && (
+        <RelatoriosModal 
+          tipo="trabalhador" 
+          onClose={() => setShowRelatorios(false)} 
         />
       )}
     </div>
