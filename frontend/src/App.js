@@ -1262,6 +1262,96 @@ const BuscaBancoTalentosModal = ({ onClose }) => {
   );
 };
 
+// Seção de Vagas em Destaque
+const VagasDestaqueSection = ({ vagas }) => {
+  const [countries, setCountries] = useState([]);
+  const [professions, setProfessions] = useState([]);
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      const [paisesRes, profissoesRes] = await Promise.all([
+        axios.get(`${API}/paises`),
+        axios.get(`${API}/profissoes`)
+      ]);
+      setCountries(paisesRes.data);
+      setProfessions(profissoesRes.data);
+    } catch (error) {
+      console.error('Erro ao buscar dados:', error);
+    }
+  };
+
+  const handleCandidatar = async (vagaId) => {
+    try {
+      await axios.post(`${API}/vagas/${vagaId}/candidatar`);
+      alert('Candidatura enviada com sucesso!');
+    } catch (error) {
+      const errorMsg = error.response?.data?.detail || 'Erro ao enviar candidatura';
+      alert(errorMsg);
+    }
+  };
+
+  return (
+    <div className="bg-white overflow-hidden shadow rounded-lg mb-6">
+      <div className="px-4 py-5 sm:p-6">
+        <h3 className="text-lg font-medium text-gray-900 mb-4">⭐ Vagas em Destaque</h3>
+        <p className="text-sm text-gray-600 mb-6">
+          Empresas que pagaram para destacar suas vagas aparecem primeiro. Candidate-se agora!
+        </p>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {vagas.map(vaga => {
+            const pais = countries.find(c => c.id === vaga.pais_id);
+            const profissao = professions.find(p => p.id === vaga.profissao_id);
+            
+            return (
+              <div key={vaga.id} className="border-2 border-yellow-400 bg-yellow-50 rounded-lg p-4 hover:shadow-md transition-all">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="bg-yellow-400 text-yellow-800 px-2 py-1 rounded-full text-xs font-medium">
+                    ⭐ DESTAQUE
+                  </span>
+                  <div className="text-right text-xs text-gray-500">
+                    <div>👁️ {vaga.views}</div>
+                    <div>📝 {vaga.candidaturas}</div>
+                  </div>
+                </div>
+                
+                <h4 className="font-semibold text-gray-900 mb-2 line-clamp-2">{vaga.titulo}</h4>
+                
+                <div className="space-y-1 text-sm text-gray-600 mb-3">
+                  <div>🏢 {profissao?.nome}</div>
+                  <div>{pais?.bandeira} {pais?.nome} • 📍 {vaga.cidade}</div>
+                  <div>💰 €{vaga.salario} {vaga.moeda}</div>
+                </div>
+                
+                <p className="text-sm text-gray-700 mb-4 line-clamp-2">{vaga.descricao}</p>
+                
+                <button
+                  onClick={() => handleCandidatar(vaga.id)}
+                  className="w-full bg-yellow-500 text-yellow-900 py-2 px-4 rounded-md hover:bg-yellow-600 font-medium text-sm"
+                >
+                  📝 Candidatar-me Agora
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        
+        {vagas.length === 0 && (
+          <div className="text-center py-8 text-gray-500">
+            <span className="text-4xl">💼</span>
+            <p className="mt-2">Nenhuma vaga em destaque no momento</p>
+            <p className="text-sm">Verifique todas as vagas na seção "Buscar Vagas"</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 // Componente de rota protegida
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
