@@ -536,6 +536,20 @@ const TrabalhadorDashboard = ({ stats, vagasDestaque }) => {
   const [showBuscarVagas, setShowBuscarVagas] = useState(false);
   const [showRelatorios, setShowRelatorios] = useState(false);
   const [showEstatisticas, setShowEstatisticas] = useState(false);
+  
+  // Expor ações globalmente para acesso pelo header
+  useEffect(() => {
+    window.dashboardActions = {
+      showEditarPerfil: setShowEditarPerfil,
+      showBuscarVagas: setShowBuscarVagas,
+      showRelatorios: setShowRelatorios,
+      showEstatisticas: setShowEstatisticas
+    };
+    
+    return () => {
+      window.dashboardActions = null;
+    };
+  }, []);
 
   return (
     <div className="space-y-6">
