@@ -193,6 +193,10 @@ class Vaga(BaseModel):
     status: VagaStatus = VagaStatus.ATIVA
     vagas_disponiveis: int = 1
     candidaturas: int = 0
+    destaque: bool = False  # Se a vaga é destacada (paga)
+    valor_destaque: Optional[float] = None  # Valor pago pelo destaque
+    destaque_expira: Optional[datetime] = None  # Quando expira o destaque
+    views: int = 0
     created_at: datetime = Field(default_factory=datetime.utcnow)
     expires_at: Optional[datetime] = None
 
