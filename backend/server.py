@@ -533,6 +533,88 @@ async def init_database():
         await db.profissoes.insert_many(profissoes_docs)
         logger.info(f"Inseridas {len(profissoes_docs)} profissões")
     
+    # Verificar se já existem vagas de exemplo
+    existing_vagas = await db.vagas.count_documents({})
+    if existing_vagas == 0:
+        logger.info("Criando vagas de exemplo...")
+        
+        # Buscar IDs de países e profissões
+        paises = await db.paises.find().to_list(100)
+        profissoes = await db.profissoes.find().to_list(100)
+        
+        # Buscar empresário de exemplo
+        empresario = await db.usuarios.find_one({"tipo": "empresario"})
+        empresario_id = empresario["id"] if empresario else "exemplo-empresario-id"
+        
+        vagas_exemplo = []
+        
+        # Vaga em destaque (Portugal - Pedreiro)
+        portugal = next((p for p in paises if p["codigo"] == "PT"), None)
+        pedreiro = next((p for p in profissoes if "Pedreiro" in p["nome"]), None)
+        
+        if portugal and pedreiro:
+            vaga_destaque = Vaga(
+                empresario_id=empresario_id,
+                titulo="Pedreiro Experiente - Obra Urgente em Lisboa",
+                profissao_id=pedreiro["id"],
+                pais_id=portugal["id"],
+                cidade="Lisboa",
+                salario=1800.0,
+                moeda="EUR",
+                descricao="Procuramos pedreiro experiente para obra residencial em Lisboa. Trabalho imediato, bom ambiente e equipe profissional.",
+                requisitos=["Mínimo 3 anos experiência", "Conhecimento ferramentas", "Disponibilidade imediata"],
+                beneficios=["Seguro saúde", "Vale alimentação", "Transporte"],
+                tipo_contrato="efetivo",
+                vagas_disponiveis=2,
+                destaque=True,
+                valor_destaque=50.0,
+                destaque_expira=datetime.utcnow() + timedelta(days=30)
+            )
+            vagas_exemplo.append(vaga_destaque.dict())
+        
+        # Mais vagas normais
+        brasil = next((p for p in paises if p["codigo"] == "BR"), None)
+        eletricista = next((p for p in profissoes if "Eletricista" in p["nome"]), None)
+        
+        if brasil and eletricista:
+            vaga_normal = Vaga(
+                empresario_id=empresario_id,
+                titulo="Eletricista Industrial - São Paulo",
+                profissao_id=eletricista["id"],
+                pais_id=brasil["id"],
+                cidade="São Paulo",
+                salario=2500.0,
+                moeda="BRL",
+                descricao="Vaga para eletricista industrial em grande empresa metalúrgica.",
+                requisitos=["Curso técnico", "Experiência industrial"],
+                beneficios=["Vale refeição", "Plano saúde", "PLR"],
+                tipo_contrato="efetivo",
+                vagas_disponiveis=1
+            )
+            vagas_exemplo.append(vaga_normal.dict())
+            
+        # Vaga cozinheiro
+        cozinheiro = next((p for p in profissoes if "Cozinheiro" in p["nome"]), None)
+        if portugal and cozinheiro:
+            vaga_cozinheiro = Vaga(
+                empresario_id=empresario_id,
+                titulo="Cozinheiro para Restaurante",
+                profissao_id=cozinheiro["id"],
+                pais_id=portugal["id"],
+                cidade="Porto",
+                salario=1200.0,
+                moeda="EUR",
+                descricao="Restaurante tradicional procura cozinheiro para cozinha portuguesa.",
+                requisitos=["Experiência em cozinha", "Higiene alimentar"],
+                beneficios=["Refeições incluídas", "Horário flexível"],
+                tipo_contrato="efetivo"
+            )
+            vagas_exemplo.append(vaga_cozinheiro.dict())
+        
+        if vagas_exemplo:
+            await db.vagas.insert_many(vagas_exemplo)
+            logger.info(f"Criadas {len(vagas_exemplo)} vagas de exemplo")
+    
     # Migração: Adicionar campos novos nos usuários existentes
     users_without_banco_fields = await db.usuarios.count_documents({
         "$or": [
