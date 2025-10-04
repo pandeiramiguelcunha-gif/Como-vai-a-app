@@ -389,7 +389,7 @@ export const EditarPerfilModal = ({ tipo, onClose }) => {
                 </div>
               </div>
             )}
-          </div>
+
             {/* Botões */}
             <div className="flex space-x-4 mt-8">
               <button
