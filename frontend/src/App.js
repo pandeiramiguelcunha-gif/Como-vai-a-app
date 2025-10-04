@@ -400,19 +400,7 @@ const AuthPage = () => {
           )}
 
           {/* Países Disponíveis */}
-          <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg">
-            <h4 className="font-semibold text-purple-800 mb-3">🌍 Países Disponíveis</h4>
-            <div className="flex flex-wrap gap-1 text-sm">
-              {countries.slice(0, 10).map(country => (
-                <span key={country.id} className="bg-purple-100 text-purple-700 px-2 py-1 rounded-full text-xs">
-                  {country.bandeira} {country.nome}
-                </span>
-              ))}
-              {countries.length > 10 && (
-                <span className="text-purple-600 text-xs">+{countries.length - 10} mais...</span>
-              )}
-            </div>
-          </div>
+          <PaisesDisponiveis countries={countries} />
         </div>
       </div>
     </div>
