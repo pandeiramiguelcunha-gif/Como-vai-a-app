@@ -1737,6 +1737,35 @@ async def get_meu_perfil_completo(current_user: UsuarioResponse = Depends(get_cu
         }
 
 
+@api_router.put("/usuarios/me")
+async def atualizar_meus_dados(
+    nome: Optional[str] = None,
+    telefone: Optional[str] = None,
+    pais_id: Optional[str] = None,
+    current_user: UsuarioResponse = Depends(get_current_user)
+):
+    """Atualizar dados básicos do usuário"""
+    update_data = {}
+    if nome:
+        update_data["nome"] = nome
+    if telefone:
+        update_data["telefone"] = telefone
+    if pais_id:
+        # Verificar se país existe
+        pais = await db.paises.find_one({"id": pais_id, "ativo": True})
+        if not pais:
+            raise HTTPException(status_code=400, detail="País não válido")
+        update_data["pais_id"] = pais_id
+    
+    if update_data:
+        await db.usuarios.update_one(
+            {"id": current_user.id},
+            {"$set": update_data}
+        )
+    
+    return {"message": "Dados atualizados com sucesso"}
+
+
 # ==================== RELATÓRIOS ROUTES ====================
 
 @api_router.get("/relatorios/trabalhador")
