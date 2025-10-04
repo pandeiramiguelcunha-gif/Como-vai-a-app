@@ -114,7 +114,7 @@ export const EditarPerfilModal = ({ tipo, onClose }) => {
         </div>
 
         {perfil && (
-          <div className="space-y-6">
+          <form onSubmit={handleSave} className="space-y-6">
             {/* Dados Básicos */}
             <div>
               <h3 className="text-lg font-semibold text-gray-800 mb-4">📋 Dados Básicos</h3>
