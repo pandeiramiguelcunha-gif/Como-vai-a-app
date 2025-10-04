@@ -882,6 +882,13 @@ const BancoTalentosModal = ({ tipo, onClose }) => {
           </div>
         )}
 
+        {/* Error Message */}
+        {error && (
+          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+            {error}
+          </div>
+        )}
+
         {/* Benefícios */}
         <div className="mb-6">
           <h3 className="font-semibold text-gray-800 mb-3">
