@@ -592,7 +592,7 @@ async def init_database():
 # ==================== ROUTES ====================
 @api_router.get("/")
 async def root():
-    return {"message": "PMC Vagas API - Sistema de Empregos Internacional", "version": "3.0.0", "banco_talentos": "ativo"}
+    return {"message": "PMC Vagas API - Sistema de Empregos Internacional", "version": "3.1.0", "banco_talentos": "ativo", "vagas": "ativo"}
 
 
 # ==================== PAÍSES ROUTES ====================
