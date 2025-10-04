@@ -496,7 +496,7 @@ const Dashboard = () => {
 };
 
 // Dashboard do Trabalhador
-const TrabalhadorDashboard = ({ stats }) => {
+const TrabalhadorDashboard = ({ stats, vagasDestaque }) => {
   const { user } = useAuth();
   const [showBancoTalentos, setShowBancoTalentos] = useState(false);
   const [showEditarPerfil, setShowEditarPerfil] = useState(false);
