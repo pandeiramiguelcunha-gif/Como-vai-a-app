@@ -671,6 +671,12 @@ const TrabalhadorDashboard = ({ stats, vagasDestaque }) => {
           onClose={() => setShowRelatorios(false)} 
         />
       )}
+
+      {showEstatisticas && (
+        <EstatisticasModal 
+          onClose={() => setShowEstatisticas(false)} 
+        />
+      )}
     </div>
   );
 };
