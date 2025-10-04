@@ -760,6 +760,8 @@ const BancoTalentosModal = ({ tipo, onClose }) => {
 
   const handleAssinar = async () => {
     setLoading(true);
+    setError('');
+    
     try {
       const endpoint = tipo === 'trabalhador' 
         ? `${API}/banco-talentos/trabalhador/assinar`
@@ -769,15 +771,18 @@ const BancoTalentosModal = ({ tipo, onClose }) => {
         ? { profissao_ids: selectedProfissoes, descricao_adicional: descricao }
         : {};
 
-      await axios.post(endpoint, data);
-      setSuccess(true);
+      const response = await axios.post(endpoint, data);
       
-      setTimeout(() => {
-        window.location.reload();
-      }, 2000);
+      if (response.data.success) {
+        setSuccess(true);
+        setTimeout(() => {
+          window.location.reload();
+        }, 2000);
+      }
     } catch (error) {
       console.error('Erro ao assinar:', error);
-      alert('Erro ao processar assinatura: ' + (error.response?.data?.detail || error.message));
+      const errorMsg = error.response?.data?.detail || error.message || 'Erro ao processar assinatura';
+      setError(errorMsg);
     } finally {
       setLoading(false);
     }
