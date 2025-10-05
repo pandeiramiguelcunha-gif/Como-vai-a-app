@@ -374,6 +374,55 @@ const Dashboard = () => {
   if (loading) return <Loading />;
 
   return (
+    <>
+      {/* Modal de Candidatura */}
+      {showCandidaturaModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+              📝 Candidatar-se à Vaga
+            </h3>
+            
+            {selectedVaga && (
+              <div className="mb-4 p-3 bg-gray-50 rounded">
+                <p className="font-medium text-gray-900">{selectedVaga.titulo}</p>
+                <p className="text-sm text-gray-600">{selectedVaga.cidade}</p>
+                <p className="text-sm text-green-600">💰 {selectedVaga.salario} {selectedVaga.moeda}</p>
+              </div>
+            )}
+            
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Mensagem (opcional):
+              </label>
+              <textarea
+                value={candidaturaMessage}
+                onChange={(e) => setCandidaturaMessage(e.target.value)}
+                placeholder="Conte por que você é o candidato ideal para esta vaga..."
+                className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                rows={4}
+              />
+            </div>
+            
+            <div className="flex space-x-3">
+              <button
+                onClick={() => setShowCandidaturaModal(false)}
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={submitCandidatura}
+                className="flex-1 px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
+              >
+                📤 Enviar Candidatura
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      
+    <div className="min-h-screen bg-gray-50">
     <div className="min-h-screen bg-gray-50">
       {/* Header Simples */}
       <header className="bg-white shadow-sm border-b">
