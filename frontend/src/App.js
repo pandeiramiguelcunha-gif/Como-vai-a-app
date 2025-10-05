@@ -55,7 +55,14 @@ const AuthProvider = ({ children }) => {
       setToken(access_token);
       axios.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
       
-      await fetchUser();
+      // Tentar buscar o usuário, mas não falhar o login se der erro
+      try {
+        await fetchUser();
+      } catch (userError) {
+        console.error('Erro ao buscar usuário após login:', userError);
+        // Mesmo com erro na busca do usuário, consideramos login bem-sucedido
+      }
+      
       return { success: true };
     } catch (error) {
       return { success: false, error: error.response?.data?.detail || 'Erro no login' };
