@@ -341,6 +341,7 @@ class PagamentoRequest(BaseModel):
 class AssinaturaTrabalhadorRequest(BaseModel):
     profissao_ids: List[str]
     descricao_adicional: Optional[str] = ""
+    pagamento_id: Optional[str] = None
 
 
 class BuscaBancoTalentosRequest(BaseModel):
