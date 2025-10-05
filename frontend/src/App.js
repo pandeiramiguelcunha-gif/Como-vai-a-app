@@ -142,7 +142,8 @@ const AuthPage = () => {
         : await register(formData);
 
       if (result.success) {
-        // Login bem-sucedido - será redirecionado automaticamente
+        // Login bem-sucedido - redirecionar para dashboard
+        navigate('/dashboard');
       } else {
         setError(result.error);
       }
