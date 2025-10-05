@@ -2070,6 +2070,40 @@ async def get_estatisticas_detalhadas():
     }
 
 
+@api_router.post("/pagamentos/processar")
+async def processar_pagamento_endpoint(request: ProcessarPagamentoRequest):
+    """Processar pagamento via cartão de crédito (MOCK)"""
+    try:
+        # Validar dados do cartão (básico)
+        if len(request.dados_pagamento.numero_cartao.replace(" ", "")) != 16:
+            raise HTTPException(status_code=400, detail="Número do cartão inválido")
+        
+        if len(request.dados_pagamento.cvv) != 3:
+            raise HTTPException(status_code=400, detail="CVV inválido")
+        
+        # Simular processamento de pagamento
+        valor = float(request.valor)
+        payment_result = await processar_pagamento_mock(valor, "EUR")
+        
+        if payment_result["success"]:
+            return {
+                "success": True,
+                "id": payment_result["payment_id"],
+                "status": "approved",
+                "amount": valor,
+                "currency": "EUR",
+                "gateway": request.gateway,
+                "plano": request.plano,
+                "message": "Pagamento processado com sucesso!"
+            }
+        else:
+            raise HTTPException(status_code=400, detail="Falha no processamento do pagamento")
+            
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Valor inválido")
+    except Exception as e:
+        logger.error(f"Erro no processamento de pagamento: {e}")
+        raise HTTPException(status_code=500, detail="Erro interno no processamento do pagamento")
 # Include the router in the main app
 app.include_router(api_router)
 
