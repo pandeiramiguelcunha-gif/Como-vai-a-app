@@ -107,7 +107,7 @@ user_problem_statement: "Continuar com a implementação da simplificação do P
 backend:
   - task: "Reduzir países para 6 específicos"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 1
     priority: "high"
@@ -119,6 +119,9 @@ backend:
         - working: false
           agent: "testing"
           comment: "CRÍTICO: API retorna 17 países em vez dos 6 esperados. Código define PAISES_INICIAIS com 6 países (Angola, Portugal, Espanha, Alemanha, França, Estados Unidos) mas banco tem 17 países. Países extras: Brasil, Itália, Reino Unido, Canadá, Austrália, Moçambique, Cabo Verde, África do Sul, Argentina, Chile, México"
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTE PASSOU: API /api/paises agora retorna exatamente os 6 países esperados: Portugal, Estados Unidos, Alemanha, França, Espanha, Angola. Limpeza do banco de dados foi realizada com sucesso pelo main agent."
 
   - task: "API para listar todos os trabalhadores"
     implemented: true
