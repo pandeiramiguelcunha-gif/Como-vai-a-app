@@ -1153,11 +1153,6 @@ async def assinar_banco_talentos_trabalhador(
         "expira_em": data_expira,
         "payment_id": payment_id
     }
-    else:
-        # Pagamento falhou
-        await db.pagamentos_banco_talentos.insert_one(pagamento.dict())
-        raise HTTPException(status_code=400, detail="Falha no processamento do pagamento")
-
 
 # 2. EMPRESÁRIOS - Assinar acesso ao Banco de Talentos
 @api_router.post("/banco-talentos/empresario/assinar")
