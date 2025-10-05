@@ -712,6 +712,18 @@ export const CriarVagaModal = ({ onClose }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Se tem destaque, mostrar modal de pagamento
+    if (formData.destaque) {
+      setShowPagamento(true);
+      return;
+    }
+    
+    // Criar vaga sem destaque
+    await criarVaga();
+  };
+
+  const criarVaga = async (pagamentoId = null) => {
     setLoading(true);
 
     try {
@@ -723,6 +735,10 @@ export const CriarVagaModal = ({ onClose }) => {
         beneficios: formData.beneficios.split(',').map(b => b.trim()).filter(b => b)
       };
 
+      if (pagamentoId) {
+        dataToSend.pagamento_destaque_id = pagamentoId;
+      }
+
       await axios.post(`${API}/vagas`, dataToSend);
       alert('Vaga criada com sucesso!');
       onClose();
@@ -732,6 +748,10 @@ export const CriarVagaModal = ({ onClose }) => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handlePagamentoSuccess = async (dadosPagamento) => {
+    await criarVaga(dadosPagamento.id);
   };
 
   const handleInputChange = (e) => {
