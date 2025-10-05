@@ -697,6 +697,26 @@ class PMCVagasTestSuite:
                 self.log_test(test_name, False, f"Erro inesperado: {str(e)}")
                 failed += 1
         
+        # TESTES ESPECÍFICOS DOS PROBLEMAS REPORTADOS
+        print("\n" + "="*80)
+        print("🚨 TESTES ESPECÍFICOS DOS PROBLEMAS REPORTADOS PELO USUÁRIO")
+        print("="*80)
+        
+        specific_tests = [
+            ("PROBLEMA 1 - Candidatura", self.test_problema_candidatura),
+            ("PROBLEMA 2 - Contato", self.test_problema_contato)
+        ]
+        
+        for test_name, test_func in specific_tests:
+            try:
+                if test_func():
+                    passed += 1
+                else:
+                    failed += 1
+            except Exception as e:
+                self.log_test(test_name, False, f"Erro inesperado: {str(e)}")
+                failed += 1
+        
         # Resumo final
         print("\n" + "=" * 80)
         print("RESUMO DOS TESTES")
@@ -710,6 +730,72 @@ class PMCVagasTestSuite:
             print("\n🎉 TODOS OS TESTES PASSARAM! Backend PMC Vagas está funcionando corretamente.")
         else:
             print(f"\n⚠️  {failed} teste(s) falharam. Verifique os detalhes acima.")
+        
+        print("=" * 80)
+        
+        return passed, failed
+
+    def run_specific_tests_only(self):
+        """Executar apenas os testes específicos dos problemas reportados"""
+        print("=" * 80)
+        print("🚨 PMC VAGAS - TESTE DOS PROBLEMAS ESPECÍFICOS REPORTADOS")
+        print("=" * 80)
+        print(f"URL Base: {BASE_URL}")
+        print(f"Iniciado em: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        print("=" * 80)
+        
+        # Testes básicos necessários para os específicos
+        basic_tests = [
+            ("Setup - API Status", self.test_api_status),
+            ("Setup - Países", self.test_paises_endpoint),
+            ("Setup - Login Trabalhador", self.test_login_trabalhador),
+            ("Setup - Login Empresário", self.test_login_empresario)
+        ]
+        
+        passed = 0
+        failed = 0
+        
+        print("🔧 EXECUTANDO TESTES DE SETUP...")
+        for test_name, test_func in basic_tests:
+            print(f"\n{test_name}:")
+            try:
+                if test_func():
+                    passed += 1
+                else:
+                    failed += 1
+                    print(f"❌ Setup falhou em: {test_name}")
+            except Exception as e:
+                self.log_test(test_name, False, f"Erro inesperado: {str(e)}")
+                failed += 1
+        
+        # TESTES ESPECÍFICOS DOS PROBLEMAS
+        specific_tests = [
+            ("PROBLEMA 1 - Candidatura", self.test_problema_candidatura),
+            ("PROBLEMA 2 - Contato", self.test_problema_contato)
+        ]
+        
+        for test_name, test_func in specific_tests:
+            try:
+                if test_func():
+                    passed += 1
+                else:
+                    failed += 1
+            except Exception as e:
+                self.log_test(test_name, False, f"Erro inesperado: {str(e)}")
+                failed += 1
+        
+        # Resumo final
+        print("\n" + "=" * 80)
+        print("RESUMO DOS TESTES ESPECÍFICOS")
+        print("=" * 80)
+        print(f"✅ Testes Aprovados: {passed}")
+        print(f"❌ Testes Falharam: {failed}")
+        print(f"📊 Total de Testes: {passed + failed}")
+        
+        if failed == 0:
+            print("\n🎉 PROBLEMAS ESPECÍFICOS RESOLVIDOS! Ambos os fluxos estão funcionando.")
+        else:
+            print(f"\n⚠️  {failed} problema(s) ainda persistem. Verifique os detalhes acima.")
         
         print("=" * 80)
         
