@@ -1120,39 +1120,39 @@ async def assinar_banco_talentos_trabalhador(
         data_expira=data_expira,
         gateway_payment_id=payment_id
     )
-        
-        # Salvar no banco
-        await db.pagamentos_banco_talentos.insert_one(pagamento.dict())
-        await db.assinaturas.insert_one(assinatura.dict())
-        
-        # Ativar banco de talentos no usuário
-        await db.usuarios.update_one(
-            {"id": current_user.id},
-            {"$set": {
-                "banco_talentos_ativo": True,
-                "plano_ativo": "Banco de Talentos - 6 meses",
-                "plano_expira": data_expira
-            }}
-        )
-        
-        # Atualizar perfil do trabalhador se existir
-        await db.perfis_trabalhador.update_one(
-            {"usuario_id": current_user.id},
-            {"$set": {
-                "banco_talentos_ativo": True,
-                "profissao_ids": request.profissao_ids,
-                "descricao": request.descricao_adicional or "",
-                "updated_at": datetime.utcnow()
-            }}
-        )
-        
-        return {
-            "success": True,
-            "message": "Assinatura ativada com sucesso!",
-            "assinatura_id": assinatura.id,
-            "expira_em": data_expira,
-            "payment_id": payment_result["payment_id"]
-        }
+    
+    # Salvar no banco
+    await db.pagamentos_banco_talentos.insert_one(pagamento.dict())
+    await db.assinaturas.insert_one(assinatura.dict())
+    
+    # Ativar banco de talentos no usuário
+    await db.usuarios.update_one(
+        {"id": current_user.id},
+        {"$set": {
+            "banco_talentos_ativo": True,
+            "plano_ativo": "Banco de Talentos - 6 meses",
+            "plano_expira": data_expira
+        }}
+    )
+    
+    # Atualizar perfil do trabalhador se existir
+    await db.perfis_trabalhador.update_one(
+        {"usuario_id": current_user.id},
+        {"$set": {
+            "banco_talentos_ativo": True,
+            "profissao_ids": request.profissao_ids,
+            "descricao": request.descricao_adicional or "",
+            "updated_at": datetime.utcnow()
+        }}
+    )
+    
+    return {
+        "success": True,
+        "message": "Assinatura ativada com sucesso!",
+        "assinatura_id": assinatura.id,
+        "expira_em": data_expira,
+        "payment_id": payment_id
+    }
     else:
         # Pagamento falhou
         await db.pagamentos_banco_talentos.insert_one(pagamento.dict())
