@@ -1124,10 +1124,164 @@ export const PagamentoModal = ({ plano, valor, onClose, onSuccess }) => {
           </div>
         </div>
 
-        {/* Step 1: Dados Pessoais */}
+        {/* Step 1: Método de Pagamento */}
         {step === 1 && (
+          <div className="space-y-6">
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">💳 Escolha o Método de Pagamento</h3>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Cartão de Crédito */}
+              <div 
+                onClick={() => setMetodo('cartao')}
+                className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                  metodo === 'cartao' ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-gray-400'
+                }`}
+              >
+                <div className="flex items-center space-x-3">
+                  <input
+                    type="radio"
+                    name="metodo"
+                    value="cartao"
+                    checked={metodo === 'cartao'}
+                    onChange={() => setMetodo('cartao')}
+                    className="text-blue-600"
+                  />
+                  <div>
+                    <span className="text-lg">💳</span>
+                    <h4 className="font-semibold">Cartão de Crédito</h4>
+                    <p className="text-sm text-gray-600">Visa, Mastercard, American Express</p>
+                    <p className="text-xs text-green-600">✅ Aprovação imediata</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* MB Way */}
+              <div 
+                onClick={() => setMetodo('mbway')}
+                className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                  metodo === 'mbway' ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-gray-400'
+                }`}
+              >
+                <div className="flex items-center space-x-3">
+                  <input
+                    type="radio"
+                    name="metodo"
+                    value="mbway"
+                    checked={metodo === 'mbway'}
+                    onChange={() => setMetodo('mbway')}
+                    className="text-blue-600"
+                  />
+                  <div>
+                    <span className="text-lg">📱</span>
+                    <h4 className="font-semibold">MB Way</h4>
+                    <p className="text-sm text-gray-600">Pagamento via telemóvel</p>
+                    <p className="text-xs text-blue-600">🇵🇹 Apenas Portugal</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Transferência Bancária */}
+              <div 
+                onClick={() => setMetodo('transferencia')}
+                className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                  metodo === 'transferencia' ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-gray-400'
+                }`}
+              >
+                <div className="flex items-center space-x-3">
+                  <input
+                    type="radio"
+                    name="metodo"
+                    value="transferencia"
+                    checked={metodo === 'transferencia'}
+                    onChange={() => setMetodo('transferencia')}
+                    className="text-blue-600"
+                  />
+                  <div>
+                    <span className="text-lg">🏦</span>
+                    <h4 className="font-semibold">Transferência Bancária</h4>
+                    <p className="text-sm text-gray-600">IBAN nacional ou internacional</p>
+                    <p className="text-xs text-orange-600">⏳ 1-3 dias úteis</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Pagamento por Referência */}
+              <div 
+                onClick={() => setMetodo('referencia')}
+                className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                  metodo === 'referencia' ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-gray-400'
+                }`}
+              >
+                <div className="flex items-center space-x-3">
+                  <input
+                    type="radio"
+                    name="metodo"
+                    value="referencia"
+                    checked={metodo === 'referencia'}
+                    onChange={() => setMetodo('referencia')}
+                    className="text-blue-600"
+                  />
+                  <div>
+                    <span className="text-lg">🏪</span>
+                    <h4 className="font-semibold">Referência Multibanco</h4>
+                    <p className="text-sm text-gray-600">ATM, Online Banking, MB Way</p>
+                    <p className="text-xs text-green-600">✅ Aprovação rápida</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-between mt-6">
+              <button
+                onClick={onClose}
+                className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => setStep(2)}
+                className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+              >
+                Continuar →
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Step 2: Dados do Método Selecionado */}
+        {step === 2 && (
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-gray-800 mb-4">👤 Dados Pessoais</h3>
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">
+              {metodo === 'cartao' && '💳 Dados do Cartão'}
+              {metodo === 'mbway' && '📱 MB Way'}  
+              {metodo === 'transferencia' && '🏦 Transferência Bancária'}
+              {metodo === 'referencia' && '🏪 Pagamento por Referência'}
+            </h3>
+
+            {/* Dados Pessoais Básicos */}
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <h4 className="font-semibold mb-3">👤 Dados Pessoais</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input
+                  type="text"
+                  name="nome_completo"
+                  value={formData.nome_completo}
+                  onChange={handleInputChange}
+                  required
+                  placeholder="Nome completo *"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  required
+                  placeholder="Email *"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            </div>
             
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Nome Completo *</label>
