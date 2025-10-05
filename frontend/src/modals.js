@@ -1042,15 +1042,16 @@ export const PagamentoModal = ({ plano, valor, onClose, onSuccess }) => {
   const processarPagamento = async () => {
     setLoading(true);
     try {
-      // Simular processamento de pagamento realístico
-      await new Promise(resolve => setTimeout(resolve, 3000));
+      // Simular processamento realístico baseado no método
+      const tempoProcessamento = metodo === 'cartao' || metodo === 'mbway' ? 3000 : 2000;
+      await new Promise(resolve => setTimeout(resolve, tempoProcessamento));
       
-      // Enviar dados para o backend
-      const response = await axios.post(`${API}/pagamentos/processar`, {
+      // Enviar para backend (MOCK até integração com PMC Gestor)
+      const response = await axios.post(`${API}/pagamentos/processar-mock`, {
         plano,
         valor,
-        dados_pagamento: formData,
-        gateway: 'cartao_credito'
+        metodo_pagamento: metodo,
+        dados_pagamento: formData
       });
       
       if (response.data.success) {
