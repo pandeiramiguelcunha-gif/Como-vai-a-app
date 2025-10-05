@@ -1987,7 +1987,6 @@ async def get_relatorios_trabalhador(current_user: UsuarioResponse = Depends(get
     import calendar
     
     stats_por_mes = defaultdict(int)
-    visualizacoes_mes = defaultdict(int)
     
     for candidatura in candidaturas:
         mes = candidatura["created_at"].strftime("%Y-%m")
