@@ -258,10 +258,13 @@ test_plan:
     - "Reduzir países para 6 específicos"
     - "Simplificar dashboard trabalhador - mostrar vagas diretamente"
     - "Simplificar dashboard empresário - mostrar trabalhadores diretamente"
-  stuck_tasks: []
+  stuck_tasks:
+    - "Reduzir países para 6 específicos"
   test_all: false
   test_priority: "high_first"
 
 agent_communication:
     - agent: "main"
       message: "Iniciando implementação da simplificação do PMC Vagas. Focos: reduzir países, simplificar dashboards, remover complexidade desnecessária"
+    - agent: "testing"
+      message: "TESTE BACKEND COMPLETO REALIZADO. PROBLEMA CRÍTICO ENCONTRADO: API retorna 17 países em vez dos 6 esperados. Backend tem implementação completa e funcional (autenticação, vagas, trabalhadores, candidaturas, banco de talentos) mas banco de dados contém países extras que devem ser removidos. Todos os endpoints críticos testados e funcionando exceto limitação de países."
