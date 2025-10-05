@@ -624,8 +624,8 @@ async def init_database():
             )
             vagas_exemplo.append(vaga_cozinheiro.dict())
         
-        # Criar vagas para TODOS os 17 países - Sistema Global
-        for pais in paises[:17]:  # Todos os países
+        # Criar vagas APENAS para os 6 países selecionados
+        for pais in paises[:6]:  # Apenas 6 países: Angola, Portugal, Espanha, Alemanha, França, EUA
             for i, profissao in enumerate(profissoes[:8]):  # Top 8 profissões
                 salarios = {
                     "EUR": [1200, 1800, 2200, 1500],
