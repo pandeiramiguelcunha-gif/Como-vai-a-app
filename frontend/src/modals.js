@@ -687,6 +687,7 @@ export const CriarVagaModal = ({ onClose }) => {
   const [professions, setProfessions] = useState([]);
   const [countries, setCountries] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [showPagamento, setShowPagamento] = useState(false);
 
   useEffect(() => {
     fetchData();
