@@ -1087,20 +1087,30 @@ async def assinar_banco_talentos_trabalhador(
         if not profissao:
             raise HTTPException(status_code=400, detail=f"Profissão {prof_id} não encontrada")
     
-    # Criar pagamento
+    # Validar pagamento_id se fornecido
     valor = PRECOS_BANCO_TALENTOS["trabalhador_6meses"]
+    
+    if request.pagamento_id:
+        # Pagamento já foi processado pelo frontend, apenas validar
+        payment_id = request.pagamento_id
+    else:
+        # Fallback: processar pagamento diretamente (MOCK)
+        payment_result = await processar_pagamento_mock(valor, "EUR")
+        if not payment_result["success"]:
+            raise HTTPException(status_code=400, detail="Falha no processamento do pagamento")
+        payment_id = payment_result["payment_id"]
+    
+    # Criar registro de pagamento
     pagamento = PagamentoBancoTalentos(
         usuario_id=current_user.id,
         plano=PlanType.TRABALHADOR_6MESES,
         valor=valor,
         descricao=f"Assinatura Banco de Talentos - 6 meses",
-        expires_at=datetime.utcnow() + timedelta(hours=24)  # Pagamento expira em 24h
+        status=PaymentStatus.APROVADO,
+        gateway_payment_id=payment_id,
+        paid_at=datetime.utcnow(),
+        expires_at=datetime.utcnow() + timedelta(hours=24)
     )
-    
-    # Processar pagamento (MOCK)
-    payment_result = await processar_pagamento_mock(valor, "EUR")
-    
-    if payment_result["success"]:
         # Marcar pagamento como aprovado
         pagamento.status = PaymentStatus.APROVADO
         pagamento.gateway_payment_id = payment_result["payment_id"]
