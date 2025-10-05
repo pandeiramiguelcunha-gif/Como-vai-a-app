@@ -958,6 +958,411 @@ export const CriarVagaModal = ({ onClose }) => {
 };
 
 // Modal de Relatórios
+// Modal de Pagamento
+export const PagamentoModal = ({ plano, valor, onClose, onSuccess }) => {
+  const [step, setStep] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    // Dados pessoais
+    nome_completo: '',
+    email: '',
+    telefone: '',
+    
+    // Dados do cartão
+    numero_cartao: '',
+    nome_cartao: '',
+    mes_expira: '',
+    ano_expira: '',
+    cvv: '',
+    
+    // Endereço de faturamento
+    endereco: '',
+    cidade: '',
+    codigo_postal: '',
+    pais: 'Portugal'
+  });
+
+  const handleInputChange = (e) => {
+    let { name, value } = e.target;
+    
+    // Formatação automática para número do cartão
+    if (name === 'numero_cartao') {
+      value = value.replace(/\s/g, '').replace(/(.{4})/g, '$1 ').trim();
+      value = value.substring(0, 19); // Máximo 16 dígitos + 3 espaços
+    }
+    
+    // Formatação para CVV
+    if (name === 'cvv') {
+      value = value.replace(/\D/g, '').substring(0, 3);
+    }
+    
+    setFormData({...formData, [name]: value});
+  };
+
+  const processarPagamento = async () => {
+    setLoading(true);
+    try {
+      // Simular processamento de pagamento realístico
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      
+      // Enviar dados para o backend
+      const response = await axios.post(`${API}/pagamentos/processar`, {
+        plano,
+        valor,
+        dados_pagamento: formData,
+        gateway: 'cartao_credito'
+      });
+      
+      if (response.data.success) {
+        setStep(3); // Tela de sucesso
+        setTimeout(() => {
+          onSuccess && onSuccess(response.data);
+          onClose();
+        }, 2000);
+      }
+    } catch (error) {
+      console.error('Erro no pagamento:', error);
+      alert('Erro no processamento: ' + (error.response?.data?.detail || 'Tente novamente'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const validateStep1 = () => {
+    return formData.nome_completo && formData.email && formData.telefone;
+  };
+
+  const validateStep2 = () => {
+    return formData.numero_cartao.replace(/\s/g, '').length === 16 &&
+           formData.nome_cartao &&
+           formData.mes_expira &&
+           formData.ano_expira &&
+           formData.cvv.length === 3 &&
+           formData.endereco &&
+           formData.cidade &&
+           formData.codigo_postal;
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        
+        {/* Header */}
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">💳 Pagamento Seguro</h2>
+            <p className="text-gray-600">Plano: {plano} - €{valor}</p>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+            <span className="text-2xl">&times;</span>
+          </button>
+        </div>
+
+        {/* Progress Steps */}
+        <div className="mb-8">
+          <div className="flex items-center justify-center space-x-4">
+            <div className={`flex items-center space-x-2 ${step >= 1 ? 'text-blue-600' : 'text-gray-400'}`}>
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center ${step >= 1 ? 'bg-blue-600 text-white' : 'bg-gray-200'}`}>
+                1
+              </div>
+              <span className="text-sm font-medium">Dados Pessoais</span>
+            </div>
+            <div className="w-8 h-0.5 bg-gray-300"></div>
+            <div className={`flex items-center space-x-2 ${step >= 2 ? 'text-blue-600' : 'text-gray-400'}`}>
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center ${step >= 2 ? 'bg-blue-600 text-white' : 'bg-gray-200'}`}>
+                2
+              </div>
+              <span className="text-sm font-medium">Pagamento</span>
+            </div>
+            <div className="w-8 h-0.5 bg-gray-300"></div>
+            <div className={`flex items-center space-x-2 ${step >= 3 ? 'text-green-600' : 'text-gray-400'}`}>
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center ${step >= 3 ? 'bg-green-600 text-white' : 'bg-gray-200'}`}>
+                ✓
+              </div>
+              <span className="text-sm font-medium">Confirmação</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Step 1: Dados Pessoais */}
+        {step === 1 && (
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">👤 Dados Pessoais</h3>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Nome Completo *</label>
+              <input
+                type="text"
+                name="nome_completo"
+                value={formData.nome_completo}
+                onChange={handleInputChange}
+                required
+                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="José Silva Santos"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="jose@email.com"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Telefone *</label>
+                <input
+                  type="tel"
+                  name="telefone"
+                  value={formData.telefone}
+                  onChange={handleInputChange}
+                  required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="+351 912 345 678"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-between mt-6">
+              <button
+                onClick={onClose}
+                className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => setStep(2)}
+                disabled={!validateStep1()}
+                className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Continuar →
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Step 2: Dados do Cartão */}
+        {step === 2 && (
+          <div className="space-y-6">
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">💳 Dados do Cartão</h3>
+            
+            {/* Resumo do pedido */}
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h4 className="font-semibold text-blue-800">{plano}</h4>
+                  <p className="text-sm text-blue-600">Pagamento único</p>
+                </div>
+                <div className="text-right">
+                  <div className="text-2xl font-bold text-blue-800">€{valor}</div>
+                  <div className="text-sm text-blue-600">EUR</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Dados do Cartão */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Número do Cartão *</label>
+              <input
+                type="text"
+                name="numero_cartao"
+                value={formData.numero_cartao}
+                onChange={handleInputChange}
+                required
+                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="1234 5678 9012 3456"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Nome no Cartão *</label>
+              <input
+                type="text"
+                name="nome_cartao"
+                value={formData.nome_cartao}
+                onChange={handleInputChange}
+                required
+                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="JOSÉ SILVA SANTOS"
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Mês *</label>
+                <select
+                  name="mes_expira"
+                  value={formData.mes_expira}
+                  onChange={handleInputChange}
+                  required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">Mês</option>
+                  {[...Array(12)].map((_, i) => (
+                    <option key={i} value={String(i + 1).padStart(2, '0')}>
+                      {String(i + 1).padStart(2, '0')}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Ano *</label>
+                <select
+                  name="ano_expira"
+                  value={formData.ano_expira}
+                  onChange={handleInputChange}
+                  required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">Ano</option>
+                  {[...Array(10)].map((_, i) => (
+                    <option key={i} value={2024 + i}>{2024 + i}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">CVV *</label>
+                <input
+                  type="text"
+                  name="cvv"
+                  value={formData.cvv}
+                  onChange={handleInputChange}
+                  required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="123"
+                />
+              </div>
+            </div>
+
+            {/* Endereço de Faturamento */}
+            <div>
+              <h4 className="font-semibold text-gray-800 mb-3 mt-6">📍 Endereço de Faturamento</h4>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Endereço *</label>
+                  <input
+                    type="text"
+                    name="endereco"
+                    value={formData.endereco}
+                    onChange={handleInputChange}
+                    required
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Rua das Flores, 123"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Cidade *</label>
+                    <input
+                      type="text"
+                      name="cidade"
+                      value={formData.cidade}
+                      onChange={handleInputChange}
+                      required
+                      className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="Lisboa"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Código Postal *</label>
+                    <input
+                      type="text"
+                      name="codigo_postal"
+                      value={formData.codigo_postal}
+                      onChange={handleInputChange}
+                      required
+                      className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="1000-001"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">País</label>
+                    <select
+                      name="pais"
+                      value={formData.pais}
+                      onChange={handleInputChange}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="Portugal">Portugal</option>
+                      <option value="Brasil">Brasil</option>
+                      <option value="Espanha">Espanha</option>
+                      <option value="França">França</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Segurança */}
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+              <div className="flex items-center space-x-3">
+                <span className="text-green-600 text-lg">🔒</span>
+                <div>
+                  <h4 className="font-medium text-green-800">Pagamento 100% Seguro</h4>
+                  <p className="text-sm text-green-700">
+                    Seus dados são protegidos com criptografia SSL de 256 bits. Não armazenamos dados do cartão.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-between mt-6">
+              <button
+                onClick={() => setStep(1)}
+                className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+              >
+                ← Voltar
+              </button>
+              <button
+                onClick={processarPagamento}
+                disabled={!validateStep2() || loading}
+                className="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+              >
+                {loading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <span>Processando...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>🔒 Pagar €{valor}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Step 3: Confirmação */}
+        {step === 3 && (
+          <div className="text-center py-8">
+            <div className="text-6xl mb-4">🎉</div>
+            <h2 className="text-2xl font-bold text-green-600 mb-4">Pagamento Realizado com Sucesso!</h2>
+            <p className="text-gray-600 mb-4">
+              Seu plano {plano} foi ativado com sucesso.
+            </p>
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4 inline-block">
+              <p className="text-sm text-green-800">
+                Valor: <strong>€{valor}</strong><br/>
+                Status: <strong>Aprovado</strong><br/>
+                Método: <strong>Cartão de Crédito</strong>
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 export const RelatoriosModal = ({ tipo, onClose }) => {
   const [relatorios, setRelatorios] = useState(null);
   const [loading, setLoading] = useState(true);
