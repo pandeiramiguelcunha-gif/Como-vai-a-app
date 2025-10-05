@@ -298,6 +298,9 @@ const Dashboard = () => {
   const [professions, setProfessions] = useState([]);
   const [countries, setCountries] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showCandidaturaModal, setShowCandidaturaModal] = useState(false);
+  const [selectedVaga, setSelectedVaga] = useState(null);
+  const [candidaturaMessage, setCandidaturaMessage] = useState('');
 
   useEffect(() => {
     fetchData();
