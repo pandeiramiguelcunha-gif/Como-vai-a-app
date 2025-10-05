@@ -188,6 +188,9 @@ backend:
         - working: true
           agent: "testing"
           comment: "Endpoint /api/vagas/{id}/candidatar funcionando. Candidatura realizada com sucesso"
+        - working: true
+          agent: "testing"
+          comment: "✅ PROBLEMA 1 RESOLVIDO: Sistema de candidaturas funcionando perfeitamente. Teste específico confirmou que trabalhador (teste.trabalhador@email.com) consegue se candidatar a novas vagas. Sistema previne candidaturas duplicadas corretamente (retorna erro 400 'Já candidatado a esta vaga' quando apropriado). Candidatura criada com sucesso para vaga teste com ID: ab8c7d15-acee-48d4-95bb-824bfeef1ac0"
 
   - task: "Sistema banco de talentos e contatos"
     implemented: true
@@ -200,6 +203,9 @@ backend:
         - working: true
           agent: "testing"
           comment: "Sistema banco de talentos implementado. Endpoint /api/banco-talentos/contactar funciona mas requer assinatura ativa (€25/30 dias para empresários). Sistema de pagamento mock funcionando"
+        - working: true
+          agent: "testing"
+          comment: "✅ PROBLEMA 2 RESOLVIDO: Sistema de contatos funcionando perfeitamente. Teste específico confirmou que empresário (teste.empresario@email.com) consegue contactar trabalhadores no banco de talentos. Assinatura mock criada automaticamente quando necessário. Dados de contato liberados com sucesso - Nome: João Silva, Email: joao@teste.com, Telefone: +351912345678. Sistema detecta contatos anteriores corretamente."
 
   - task: "API de profissões"
     implemented: true
