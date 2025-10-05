@@ -106,40 +106,109 @@ user_problem_statement: "Continuar com a implementação da simplificação do P
 
 backend:
   - task: "Reduzir países para 6 específicos"
-    implemented: false
-    working: "NA"
+    implemented: true
+    working: false
     file: "/app/backend/server.py"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Iniciando implementação da simplificação de países"
+        - working: false
+          agent: "testing"
+          comment: "CRÍTICO: API retorna 17 países em vez dos 6 esperados. Código define PAISES_INICIAIS com 6 países (Angola, Portugal, Espanha, Alemanha, França, Estados Unidos) mas banco tem 17 países. Países extras: Brasil, Itália, Reino Unido, Canadá, Austrália, Moçambique, Cabo Verde, África do Sul, Argentina, Chile, México"
 
   - task: "API para listar todos os trabalhadores"
-    implemented: false
-    working: "NA"
+    implemented: true
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Precisa implementar endpoint para empresários verem todos trabalhadores"
+        - working: true
+          agent: "testing"
+          comment: "Endpoint /api/busca/trabalhadores?banco_talentos=true&limit=50 funcionando. Retorna 2 trabalhadores no banco de talentos. Autenticação JWT funcionando corretamente"
 
   - task: "API para listar todas as vagas"
-    implemented: false
-    working: "NA"
+    implemented: true
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Precisa implementar endpoint para trabalhadores verem todas vagas"
+        - working: true
+          agent: "testing"
+          comment: "Endpoint /api/vagas?limit=50 funcionando. Retorna 4 vagas disponíveis. Autenticação JWT funcionando corretamente"
+
+  - task: "Sistema de autenticação JWT"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Sistema JWT funcionando perfeitamente. Login trabalhador e empresário OK. Endpoints protegidos funcionando. Tokens válidos por 24h"
+
+  - task: "Endpoints de cadastro e login"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Cadastro e login funcionando. Testado com emails: teste.trabalhador@email.com e teste.empresario@email.com. Validação de dados OK"
+
+  - task: "Sistema de candidaturas a vagas"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Endpoint /api/vagas/{id}/candidatar funcionando. Candidatura realizada com sucesso"
+
+  - task: "Sistema banco de talentos e contatos"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Sistema banco de talentos implementado. Endpoint /api/banco-talentos/contactar funciona mas requer assinatura ativa (€25/30 dias para empresários). Sistema de pagamento mock funcionando"
+
+  - task: "API de profissões"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "low"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Endpoint /api/profissoes funcionando. Retorna 16 profissões disponíveis com categorias corretas"
 
 frontend:
   - task: "Simplificar dashboard trabalhador - mostrar vagas diretamente"
