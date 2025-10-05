@@ -101,3 +101,98 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Continuar com a implementação da simplificação do PMC Vagas - reduzir de 17 para 6 países, simplificar interface para mostrar vagas/trabalhadores diretamente na página principal, remover features complexas"
+
+backend:
+  - task: "Reduzir países para 6 específicos"
+    implemented: false
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Iniciando implementação da simplificação de países"
+
+  - task: "API para listar todos os trabalhadores"
+    implemented: false
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Precisa implementar endpoint para empresários verem todos trabalhadores"
+
+  - task: "API para listar todas as vagas"
+    implemented: false
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Precisa implementar endpoint para trabalhadores verem todas vagas"
+
+frontend:
+  - task: "Simplificar dashboard trabalhador - mostrar vagas diretamente"
+    implemented: false
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Modificar interface para mostrar vagas direto na página principal"
+
+  - task: "Simplificar dashboard empresário - mostrar trabalhadores diretamente"
+    implemented: false
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Modificar interface para mostrar trabalhadores direto na página principal"
+
+  - task: "Remover modais complexos e features avançadas"
+    implemented: false
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Simplificar interface removendo features complexas"
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Reduzir países para 6 específicos"
+    - "Simplificar dashboard trabalhador - mostrar vagas diretamente"
+    - "Simplificar dashboard empresário - mostrar trabalhadores diretamente"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "main"
+      message: "Iniciando implementação da simplificação do PMC Vagas. Focos: reduzir países, simplificar dashboards, remover complexidade desnecessária"
