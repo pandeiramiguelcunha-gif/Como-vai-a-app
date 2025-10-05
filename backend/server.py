@@ -343,6 +343,8 @@ class AssinaturaTrabalhadorRequest(BaseModel):
     descricao_adicional: Optional[str] = ""
     pagamento_id: Optional[str] = None
 
+class AssinaturaEmpresarioRequest(BaseModel):
+    pagamento_id: Optional[str] = None
 
 class BuscaBancoTalentosRequest(BaseModel):
     profissao_id: str
