@@ -992,6 +992,7 @@ export const CriarVagaModal = ({ onClose }) => {
 // Modal de Pagamento
 export const PagamentoModal = ({ plano, valor, onClose, onSuccess }) => {
   const [step, setStep] = useState(1);
+  const [metodo, setMetodo] = useState('cartao'); // cartao, transferencia, referencia, mbway
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     // Dados pessoais
@@ -1005,6 +1006,14 @@ export const PagamentoModal = ({ plano, valor, onClose, onSuccess }) => {
     mes_expira: '',
     ano_expira: '',
     cvv: '',
+    
+    // Transferência bancária
+    nome_titular: '',
+    iban: '',
+    swift: '',
+    
+    // MB Way
+    telefone_mbway: '',
     
     // Endereço de faturamento
     endereco: '',
