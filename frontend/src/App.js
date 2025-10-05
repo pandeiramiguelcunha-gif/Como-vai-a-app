@@ -1066,10 +1066,10 @@ const BancoTalentosModal = ({ tipo, onClose }) => {
           </button>
           <button
             onClick={handleAssinar}
-            disabled={loading || (tipo === 'trabalhador' && selectedProfissoes.length === 0)}
+            disabled={loading}
             className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
           >
-            {loading ? 'Processando...' : `Pagar €${tipo === 'trabalhador' ? '15' : '25'}`}
+            {loading ? 'Processando...' : `💳 Pagar €${tipo === 'trabalhador' ? '15' : '25'}`}
           </button>
         </div>
       </div>
