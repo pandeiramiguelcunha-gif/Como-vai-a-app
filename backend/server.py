@@ -361,14 +361,14 @@ class ContatoTrabalhadorRequest(BaseModel):
 
 
 # ==================== DADOS INICIAIS ====================
-# 🌍 SIMPLIFICAÇÃO: Apenas 6 países principais
+# 🌍 6 PAÍSES SELECIONADOS: Angola, Portugal, Espanha, Alemanha, França, Estados Unidos
 PAISES_INICIAIS = [
+    {"nome": "Angola", "codigo": "AO", "bandeira": "🇦🇴", "moeda": "AOA"},
     {"nome": "Portugal", "codigo": "PT", "bandeira": "🇵🇹", "moeda": "EUR"},
-    {"nome": "Brasil", "codigo": "BR", "bandeira": "🇧🇷", "moeda": "BRL"},
-    {"nome": "Estados Unidos", "codigo": "US", "bandeira": "🇺🇸", "moeda": "USD"},
+    {"nome": "Espanha", "codigo": "ES", "bandeira": "🇪🇸", "moeda": "EUR"},
     {"nome": "Alemanha", "codigo": "DE", "bandeira": "🇩🇪", "moeda": "EUR"},
     {"nome": "França", "codigo": "FR", "bandeira": "🇫🇷", "moeda": "EUR"},
-    {"nome": "Espanha", "codigo": "ES", "bandeira": "🇪🇸", "moeda": "EUR"}
+    {"nome": "Estados Unidos", "codigo": "US", "bandeira": "🇺🇸", "moeda": "USD"}
 ]
 
 PROFISSOES_INICIAIS = [
