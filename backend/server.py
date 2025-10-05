@@ -1201,32 +1201,28 @@ async def assinar_banco_talentos_empresario(
         data_expira=data_expira,
         gateway_payment_id=payment_id
     )
-        
-        # Salvar no banco
-        await db.pagamentos_banco_talentos.insert_one(pagamento.dict())
-        await db.assinaturas.insert_one(assinatura.dict())
-        
-        # Ativar acesso no usuário
-        await db.usuarios.update_one(
-            {"id": current_user.id},
-            {"$set": {
-                "acesso_banco_talentos": True,
-                "plano_ativo": "Acesso Banco de Talentos - 30 dias",
-                "plano_expira": data_expira
-            }}
-        )
-        
-        return {
-            "success": True,
-            "message": "Acesso ao Banco de Talentos ativado com sucesso!",
-            "assinatura_id": assinatura.id,
-            "expira_em": data_expira,
-            "payment_id": payment_result["payment_id"]
-        }
-    else:
-        # Pagamento falhou
-        await db.pagamentos_banco_talentos.insert_one(pagamento.dict())
-        raise HTTPException(status_code=400, detail="Falha no processamento do pagamento")
+    
+    # Salvar no banco
+    await db.pagamentos_banco_talentos.insert_one(pagamento.dict())
+    await db.assinaturas.insert_one(assinatura.dict())
+    
+    # Ativar acesso no usuário
+    await db.usuarios.update_one(
+        {"id": current_user.id},
+        {"$set": {
+            "acesso_banco_talentos": True,
+            "plano_ativo": "Acesso Banco de Talentos - 30 dias",
+            "plano_expira": data_expira
+        }}
+    )
+    
+    return {
+        "success": True,
+        "message": "Acesso ao Banco de Talentos ativado com sucesso!",
+        "assinatura_id": assinatura.id,
+        "expira_em": data_expira,
+        "payment_id": payment_id
+    }
 
 
 # 3. EMPRESÁRIOS - Buscar no Banco de Talentos
