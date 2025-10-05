@@ -974,6 +974,16 @@ export const CriarVagaModal = ({ onClose }) => {
           </div>
         </form>
       </div>
+      
+      {/* Modal de Pagamento para Destaque */}
+      {showPagamento && (
+        <PagamentoModal
+          plano="Destaque de Vaga"
+          valor="50"
+          onClose={() => setShowPagamento(false)}
+          onSuccess={handlePagamentoSuccess}
+        />
+      )}
     </div>
   );
 };
