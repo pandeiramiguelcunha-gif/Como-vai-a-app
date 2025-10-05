@@ -677,6 +677,8 @@ async def init_database():
     # Buscar todos os trabalhadores
     trabalhadores = await db.usuarios.find({"tipo": "trabalhador", "ativo": True}).to_list(100)
     
+    # Buscar profissões para os perfis
+    profissoes = await db.profissoes.find().to_list(100)
     for trabalhador in trabalhadores:
         # Verificar se já tem assinatura ativa
         tem_assinatura = await db.assinaturas.find_one({
