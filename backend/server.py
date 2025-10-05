@@ -1111,20 +1111,15 @@ async def assinar_banco_talentos_trabalhador(
         paid_at=datetime.utcnow(),
         expires_at=datetime.utcnow() + timedelta(hours=24)
     )
-        # Marcar pagamento como aprovado
-        pagamento.status = PaymentStatus.APROVADO
-        pagamento.gateway_payment_id = payment_result["payment_id"]
-        pagamento.paid_at = datetime.utcnow()
-        
-        # Criar assinatura
-        data_expira = datetime.utcnow() + timedelta(days=180)  # 6 meses
-        assinatura = Assinatura(
-            usuario_id=current_user.id,
-            plano=PlanType.TRABALHADOR_6MESES,
-            valor_pago=valor,
-            data_expira=data_expira,
-            gateway_payment_id=payment_result["payment_id"]
-        )
+    # Criar assinatura
+    data_expira = datetime.utcnow() + timedelta(days=180)  # 6 meses
+    assinatura = Assinatura(
+        usuario_id=current_user.id,
+        plano=PlanType.TRABALHADOR_6MESES,
+        valor_pago=valor,
+        data_expira=data_expira,
+        gateway_payment_id=payment_id
+    )
         
         # Salvar no banco
         await db.pagamentos_banco_talentos.insert_one(pagamento.dict())
