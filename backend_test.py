@@ -434,6 +434,230 @@ class PMCVagasTestSuite:
         else:
             self.log_test("Autenticação JWT", False, f"Status HTTP {response.status_code}: {response.text}")
             return False
+
+    def test_problema_candidatura(self):
+        """TESTE ESPECÍFICO - PROBLEMA 1: Candidatura não funciona"""
+        print("\n" + "="*60)
+        print("🔍 TESTE ESPECÍFICO - PROBLEMA 1: CANDIDATURA NÃO FUNCIONA")
+        print("="*60)
+        
+        if not self.trabalhador_token:
+            self.log_test("PROBLEMA 1 - Candidatura", False, "Token de trabalhador não disponível")
+            return False
+        
+        # Passo 1: Listar vagas disponíveis
+        print("📋 Passo 1: Listando vagas disponíveis...")
+        success, response = self.make_request('GET', '/vagas', params={'limit': 10}, token=self.trabalhador_token)
+        
+        if not success:
+            self.log_test("PROBLEMA 1 - Candidatura", False, f"Falha ao listar vagas: {response}")
+            return False
+            
+        if response.status_code != 200:
+            self.log_test("PROBLEMA 1 - Candidatura", False, f"Erro ao listar vagas - Status: {response.status_code}")
+            return False
+        
+        try:
+            vagas = response.json()
+            if not isinstance(vagas, list) or len(vagas) == 0:
+                self.log_test("PROBLEMA 1 - Candidatura", False, "Nenhuma vaga disponível para teste")
+                return False
+            
+            print(f"✅ {len(vagas)} vagas encontradas")
+            
+            # Passo 2: Selecionar primeira vaga para candidatura
+            vaga_teste = vagas[0]
+            vaga_id = vaga_teste.get('id')
+            vaga_titulo = vaga_teste.get('titulo', 'Sem título')
+            
+            print(f"🎯 Passo 2: Tentando candidatar-se à vaga: {vaga_titulo}")
+            print(f"   ID da vaga: {vaga_id}")
+            
+            # Passo 3: Tentar se candidatar
+            candidatura_data = {
+                "mensagem": "Tenho interesse nesta vaga e acredito que meu perfil se adequa aos requisitos."
+            }
+            
+            success, response = self.make_request('POST', f'/vagas/{vaga_id}/candidatar', 
+                                                candidatura_data, token=self.trabalhador_token)
+            
+            if not success:
+                self.log_test("PROBLEMA 1 - Candidatura", False, f"Falha na requisição de candidatura: {response}")
+                return False
+            
+            print(f"📤 Status da candidatura: {response.status_code}")
+            
+            if response.status_code == 200 or response.status_code == 201:
+                try:
+                    result = response.json()
+                    print(f"✅ Resposta da candidatura: {result}")
+                    
+                    # Verificar se candidatura foi criada
+                    if result.get('success') or 'candidatura' in str(result).lower():
+                        self.log_test("PROBLEMA 1 - Candidatura", True, 
+                                    f"✅ CANDIDATURA FUNCIONANDO! Candidatura realizada com sucesso para vaga: {vaga_titulo}")
+                        return True
+                    else:
+                        self.log_test("PROBLEMA 1 - Candidatura", False, 
+                                    f"❌ Candidatura não confirmada. Resposta: {result}")
+                        return False
+                        
+                except Exception as e:
+                    self.log_test("PROBLEMA 1 - Candidatura", False, 
+                                f"❌ Erro ao processar resposta da candidatura: {str(e)}")
+                    return False
+            else:
+                try:
+                    error_detail = response.json() if response.text else {"error": "Sem detalhes"}
+                except:
+                    error_detail = {"error": response.text}
+                    
+                self.log_test("PROBLEMA 1 - Candidatura", False, 
+                            f"❌ CANDIDATURA FALHOU! Status: {response.status_code}, Erro: {error_detail}")
+                return False
+                
+        except Exception as e:
+            self.log_test("PROBLEMA 1 - Candidatura", False, f"❌ Erro inesperado: {str(e)}")
+            return False
+
+    def test_problema_contato(self):
+        """TESTE ESPECÍFICO - PROBLEMA 2: Contato não funciona"""
+        print("\n" + "="*60)
+        print("🔍 TESTE ESPECÍFICO - PROBLEMA 2: CONTATO NÃO FUNCIONA")
+        print("="*60)
+        
+        if not self.empresario_token:
+            self.log_test("PROBLEMA 2 - Contato", False, "Token de empresário não disponível")
+            return False
+        
+        # Passo 1: Listar trabalhadores no banco de talentos
+        print("👥 Passo 1: Listando trabalhadores no banco de talentos...")
+        params = {
+            'banco_talentos': 'true',
+            'limit': 10
+        }
+        
+        success, response = self.make_request('GET', '/busca/trabalhadores', params=params, token=self.empresario_token)
+        
+        if not success:
+            self.log_test("PROBLEMA 2 - Contato", False, f"Falha ao listar trabalhadores: {response}")
+            return False
+            
+        if response.status_code != 200:
+            self.log_test("PROBLEMA 2 - Contato", False, f"Erro ao listar trabalhadores - Status: {response.status_code}")
+            return False
+        
+        try:
+            trabalhadores = response.json()
+            if not isinstance(trabalhadores, list) or len(trabalhadores) == 0:
+                self.log_test("PROBLEMA 2 - Contato", False, "Nenhum trabalhador disponível no banco de talentos")
+                return False
+            
+            print(f"✅ {len(trabalhadores)} trabalhadores encontrados no banco de talentos")
+            
+            # Passo 2: Selecionar primeiro trabalhador para contato
+            trabalhador_teste = trabalhadores[0]
+            trabalhador_id = trabalhador_teste.get('usuario_id') or trabalhador_teste.get('usuario', {}).get('id')
+            trabalhador_nome = trabalhador_teste.get('usuario', {}).get('nome') or trabalhador_teste.get('nome', 'Sem nome')
+            
+            if not trabalhador_id:
+                self.log_test("PROBLEMA 2 - Contato", False, "ID do trabalhador não encontrado")
+                return False
+            
+            print(f"🎯 Passo 2: Tentando contactar trabalhador: {trabalhador_nome}")
+            print(f"   ID do trabalhador: {trabalhador_id}")
+            
+            # Passo 3: Verificar se empresário tem assinatura ativa
+            print("💳 Passo 3: Verificando assinatura do empresário...")
+            success, response = self.make_request('GET', '/banco-talentos/minha-assinatura', token=self.empresario_token)
+            
+            tem_assinatura = False
+            if success and response.status_code == 200:
+                try:
+                    assinatura_info = response.json()
+                    tem_assinatura = assinatura_info.get('tem_assinatura', False)
+                    print(f"   Assinatura ativa: {tem_assinatura}")
+                except:
+                    pass
+            
+            # Se não tem assinatura, criar uma mock
+            if not tem_assinatura:
+                print("💰 Passo 3.1: Criando assinatura mock para empresário...")
+                assinatura_data = {
+                    "pagamento_id": f"mock_payment_test_{datetime.now().timestamp()}"
+                }
+                
+                success, response = self.make_request('POST', '/banco-talentos/empresario/assinar', 
+                                                    assinatura_data, token=self.empresario_token)
+                
+                if success and (response.status_code == 200 or response.status_code == 201):
+                    print("✅ Assinatura mock criada com sucesso")
+                else:
+                    print(f"⚠️  Falha ao criar assinatura mock: {response.status_code}")
+            
+            # Passo 4: Tentar contactar trabalhador
+            print(f"📞 Passo 4: Tentando contactar trabalhador...")
+            contato_data = {
+                "trabalhador_id": trabalhador_id,
+                "profissao_buscada": "Profissional Qualificado",
+                "mensagem_inicial": "Olá! Tenho uma oportunidade que pode interessar ao seu perfil."
+            }
+            
+            success, response = self.make_request('POST', '/banco-talentos/contactar', 
+                                                contato_data, token=self.empresario_token)
+            
+            if not success:
+                self.log_test("PROBLEMA 2 - Contato", False, f"Falha na requisição de contato: {response}")
+                return False
+            
+            print(f"📤 Status do contato: {response.status_code}")
+            
+            if response.status_code == 200 or response.status_code == 201:
+                try:
+                    result = response.json()
+                    print(f"✅ Resposta do contato: {result}")
+                    
+                    # Verificar se contato foi liberado
+                    if result.get('success') and 'dados_contacto' in result:
+                        dados_contacto = result['dados_contacto']
+                        self.log_test("PROBLEMA 2 - Contato", True, 
+                                    f"✅ CONTATO FUNCIONANDO! Dados liberados - Nome: {dados_contacto.get('nome')}, Email: {dados_contacto.get('email')}, Telefone: {dados_contacto.get('telefone')}")
+                        return True
+                    elif result.get('success'):
+                        self.log_test("PROBLEMA 2 - Contato", True, 
+                                    f"✅ CONTATO FUNCIONANDO! Contato estabelecido: {result.get('message', 'Sucesso')}")
+                        return True
+                    else:
+                        self.log_test("PROBLEMA 2 - Contato", False, 
+                                    f"❌ Contato não confirmado. Resposta: {result}")
+                        return False
+                        
+                except Exception as e:
+                    self.log_test("PROBLEMA 2 - Contato", False, 
+                                f"❌ Erro ao processar resposta do contato: {str(e)}")
+                    return False
+            elif response.status_code == 403:
+                try:
+                    error_detail = response.json() if response.text else {"error": "Sem detalhes"}
+                except:
+                    error_detail = {"error": response.text}
+                    
+                self.log_test("PROBLEMA 2 - Contato", False, 
+                            f"❌ CONTATO BLOQUEADO! Assinatura necessária. Status: {response.status_code}, Erro: {error_detail}")
+                return False
+            else:
+                try:
+                    error_detail = response.json() if response.text else {"error": "Sem detalhes"}
+                except:
+                    error_detail = {"error": response.text}
+                    
+                self.log_test("PROBLEMA 2 - Contato", False, 
+                            f"❌ CONTATO FALHOU! Status: {response.status_code}, Erro: {error_detail}")
+                return False
+                
+        except Exception as e:
+            self.log_test("PROBLEMA 2 - Contato", False, f"❌ Erro inesperado: {str(e)}")
+            return False
     
     def run_all_tests(self):
         """Executar todos os testes"""
