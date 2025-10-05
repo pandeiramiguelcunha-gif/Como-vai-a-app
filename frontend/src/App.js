@@ -1073,6 +1073,16 @@ const BancoTalentosModal = ({ tipo, onClose }) => {
           </button>
         </div>
       </div>
+      
+      {/* Modal de Pagamento */}
+      {showPagamento && (
+        <PagamentoModal
+          plano={tipo === 'trabalhador' ? 'Banco de Talentos - Trabalhador' : 'Banco de Talentos - Empresário'}
+          valor={tipo === 'trabalhador' ? '15' : '25'}
+          onClose={() => setShowPagamento(false)}
+          onSuccess={handlePagamentoSuccess}
+        />
+      )}
     </div>
   );
 };
