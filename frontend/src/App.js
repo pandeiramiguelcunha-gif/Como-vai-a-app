@@ -150,12 +150,7 @@ const AuthPage = () => {
 
       if (result.success) {
         // Login bem-sucedido - redirecionar para dashboard
-        // Usar window.location como fallback se navigate não funcionar
-        try {
-          navigate('/dashboard');
-        } catch (navError) {
-          window.location.href = '/dashboard';
-        }
+        window.location.href = '/dashboard';
       } else {
         setError(result.error);
       }
