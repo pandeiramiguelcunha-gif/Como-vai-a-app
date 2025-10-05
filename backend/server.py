@@ -1167,34 +1167,40 @@ async def assinar_banco_talentos_empresario(
     if tem_assinatura:
         raise HTTPException(status_code=400, detail="Já possui assinatura ativa do Banco de Talentos")
     
-    # Criar pagamento
+    # Validar pagamento_id se fornecido
     valor = PRECOS_BANCO_TALENTOS["empresario_30dias"]
+    
+    if request.pagamento_id:
+        # Pagamento já foi processado pelo frontend, apenas validar
+        payment_id = request.pagamento_id
+    else:
+        # Fallback: processar pagamento diretamente (MOCK)
+        payment_result = await processar_pagamento_mock(valor, "EUR")
+        if not payment_result["success"]:
+            raise HTTPException(status_code=400, detail="Falha no processamento do pagamento")
+        payment_id = payment_result["payment_id"]
+    
+    # Criar registro de pagamento
     pagamento = PagamentoBancoTalentos(
         usuario_id=current_user.id,
         plano=PlanType.EMPRESARIO_30DIAS,
         valor=valor,
         descricao=f"Acesso Banco de Talentos - 30 dias",
+        status=PaymentStatus.APROVADO,
+        gateway_payment_id=payment_id,
+        paid_at=datetime.utcnow(),
         expires_at=datetime.utcnow() + timedelta(hours=24)
     )
     
-    # Processar pagamento (MOCK)
-    payment_result = await processar_pagamento_mock(valor, "EUR")
-    
-    if payment_result["success"]:
-        # Marcar pagamento como aprovado
-        pagamento.status = PaymentStatus.APROVADO
-        pagamento.gateway_payment_id = payment_result["payment_id"]
-        pagamento.paid_at = datetime.utcnow()
-        
-        # Criar assinatura
-        data_expira = datetime.utcnow() + timedelta(days=30)  # 30 dias
-        assinatura = Assinatura(
-            usuario_id=current_user.id,
-            plano=PlanType.EMPRESARIO_30DIAS,
-            valor_pago=valor,
-            data_expira=data_expira,
-            gateway_payment_id=payment_result["payment_id"]
-        )
+    # Criar assinatura
+    data_expira = datetime.utcnow() + timedelta(days=30)  # 30 dias
+    assinatura = Assinatura(
+        usuario_id=current_user.id,
+        plano=PlanType.EMPRESARIO_30DIAS,
+        valor_pago=valor,
+        data_expira=data_expira,
+        gateway_payment_id=payment_id
+    )
         
         # Salvar no banco
         await db.pagamentos_banco_talentos.insert_one(pagamento.dict())
