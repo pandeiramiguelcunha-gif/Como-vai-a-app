@@ -258,11 +258,9 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Reduzir países para 6 específicos"
     - "Simplificar dashboard trabalhador - mostrar vagas diretamente"
     - "Simplificar dashboard empresário - mostrar trabalhadores diretamente"
-  stuck_tasks:
-    - "Reduzir países para 6 específicos"
+  stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
