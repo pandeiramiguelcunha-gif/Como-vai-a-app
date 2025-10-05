@@ -804,7 +804,12 @@ class PMCVagasTestSuite:
 def main():
     """Função principal"""
     test_suite = PMCVagasTestSuite()
-    passed, failed = test_suite.run_all_tests()
+    
+    # Verificar se deve executar apenas testes específicos
+    if len(sys.argv) > 1 and sys.argv[1] == "--specific":
+        passed, failed = test_suite.run_specific_tests_only()
+    else:
+        passed, failed = test_suite.run_all_tests()
     
     # Exit code baseado nos resultados
     sys.exit(0 if failed == 0 else 1)
