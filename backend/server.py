@@ -361,24 +361,14 @@ class ContatoTrabalhadorRequest(BaseModel):
 
 
 # ==================== DADOS INICIAIS ====================
+# 🌍 SIMPLIFICAÇÃO: Apenas 6 países principais
 PAISES_INICIAIS = [
-    {"nome": "Brasil", "codigo": "BR", "bandeira": "🇧🇷", "moeda": "BRL"},
     {"nome": "Portugal", "codigo": "PT", "bandeira": "🇵🇹", "moeda": "EUR"},
+    {"nome": "Brasil", "codigo": "BR", "bandeira": "🇧🇷", "moeda": "BRL"},
     {"nome": "Estados Unidos", "codigo": "US", "bandeira": "🇺🇸", "moeda": "USD"},
     {"nome": "Alemanha", "codigo": "DE", "bandeira": "🇩🇪", "moeda": "EUR"},
     {"nome": "França", "codigo": "FR", "bandeira": "🇫🇷", "moeda": "EUR"},
-    {"nome": "Espanha", "codigo": "ES", "bandeira": "🇪🇸", "moeda": "EUR"},
-    {"nome": "Itália", "codigo": "IT", "bandeira": "🇮🇹", "moeda": "EUR"},
-    {"nome": "Reino Unido", "codigo": "GB", "bandeira": "🇬🇧", "moeda": "GBP"},
-    {"nome": "Canadá", "codigo": "CA", "bandeira": "🇨🇦", "moeda": "CAD"},
-    {"nome": "Austrália", "codigo": "AU", "bandeira": "🇦🇺", "moeda": "AUD"},
-    {"nome": "Angola", "codigo": "AO", "bandeira": "🇦🇴", "moeda": "AOA"},
-    {"nome": "Moçambique", "codigo": "MZ", "bandeira": "🇲🇿", "moeda": "MZN"},
-    {"nome": "Cabo Verde", "codigo": "CV", "bandeira": "🇨🇻", "moeda": "CVE"},
-    {"nome": "África do Sul", "codigo": "ZA", "bandeira": "🇿🇦", "moeda": "ZAR"},
-    {"nome": "Argentina", "codigo": "AR", "bandeira": "🇦🇷", "moeda": "ARS"},
-    {"nome": "Chile", "codigo": "CL", "bandeira": "🇨🇱", "moeda": "CLP"},
-    {"nome": "México", "codigo": "MX", "bandeira": "🇲🇽", "moeda": "MXN"}
+    {"nome": "Espanha", "codigo": "ES", "bandeira": "🇪🇸", "moeda": "EUR"}
 ]
 
 PROFISSOES_INICIAIS = [
