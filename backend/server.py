@@ -1750,17 +1750,23 @@ async def criar_vaga(
         **vaga_data.dict()
     )
     
-    # Se for destaque, processar pagamento
+    # Se for destaque, validar pagamento
     if vaga_data.destaque:
-        # Simulação de pagamento para destaque (€50 por 30 dias)
         valor_destaque = 50.0
-        payment_result = await processar_pagamento_mock(valor_destaque, "EUR")
         
-        if payment_result["success"]:
+        if vaga_data.pagamento_destaque_id:
+            # Pagamento já foi processado pelo frontend
             vaga.valor_destaque = valor_destaque
             vaga.destaque_expira = datetime.utcnow() + timedelta(days=30)
         else:
-            vaga.destaque = False
+            # Fallback: processar pagamento diretamente (MOCK)
+            payment_result = await processar_pagamento_mock(valor_destaque, "EUR")
+            
+            if payment_result["success"]:
+                vaga.valor_destaque = valor_destaque
+                vaga.destaque_expira = datetime.utcnow() + timedelta(days=30)
+            else:
+                vaga.destaque = False
     
     # Salvar vaga
     await db.vagas.insert_one(vaga.dict())
