@@ -1157,6 +1157,7 @@ async def assinar_banco_talentos_trabalhador(
 # 2. EMPRESÁRIOS - Assinar acesso ao Banco de Talentos
 @api_router.post("/banco-talentos/empresario/assinar")
 async def assinar_banco_talentos_empresario(
+    request: AssinaturaEmpresarioRequest,
     current_user: UsuarioResponse = Depends(get_current_empresario)
 ):
     """Empresário assinar acesso ao Banco de Talentos (€25 por 30 dias)"""
