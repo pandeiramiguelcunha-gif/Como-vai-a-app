@@ -113,6 +113,7 @@ const AuthPage = () => {
   const [error, setError] = useState('');
   
   const { login, register } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchCountries();
