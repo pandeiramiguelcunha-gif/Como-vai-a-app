@@ -514,6 +514,26 @@ async def processar_pagamento_mock(valor: float, moeda: str = "EUR") -> Dict[str
         "status": "approved"
     }
 
+# ==================== PAYMENT MODELS ====================
+class DadosPagamento(BaseModel):
+    nome_completo: str
+    email: str
+    telefone: str
+    numero_cartao: str
+    nome_cartao: str
+    mes_expira: str
+    ano_expira: str
+    cvv: str
+    endereco: str
+    cidade: str
+    codigo_postal: str
+    pais: str
+
+class ProcessarPagamentoRequest(BaseModel):
+    plano: str
+    valor: str
+    dados_pagamento: DadosPagamento
+    gateway: str = "cartao_credito"
 
 async def init_database():
     """Inicializar dados base no banco"""
