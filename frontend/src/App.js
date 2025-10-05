@@ -332,12 +332,20 @@ const Dashboard = () => {
     }
   };
 
-  const handleCandidatar = async (vagaId) => {
+  const handleCandidatar = (vagaId) => {
+    const vaga = vagas.find(v => v.id === vagaId);
+    setSelectedVaga(vaga);
+    setCandidaturaMessage('');
+    setShowCandidaturaModal(true);
+  };
+
+  const submitCandidatura = async () => {
     try {
-      await axios.post(`${API}/vagas/${vagaId}/candidatar`, {
-        mensagem: "Tenho interesse nesta vaga"
+      await axios.post(`${API}/vagas/${selectedVaga.id}/candidatar`, {
+        mensagem: candidaturaMessage || "Tenho interesse nesta vaga"
       });
       alert('Candidatura enviada com sucesso!');
+      setShowCandidaturaModal(false);
       fetchData(); // Atualizar dados
     } catch (error) {
       const errorMsg = error.response?.data?.detail || 'Erro ao enviar candidatura';
