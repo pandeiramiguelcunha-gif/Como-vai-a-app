@@ -271,3 +271,5 @@ agent_communication:
       message: "Backend testado - CRÍTICO: banco retorna 17 países em vez de 6. Precisa limpar dados antigos e manter apenas: Angola, Portugal, Espanha, Alemanha, França, Estados Unidos"
     - agent: "testing"
       message: "TESTE BACKEND COMPLETO REALIZADO. PROBLEMA CRÍTICO ENCONTRADO: API retorna 17 países em vez dos 6 esperados. Backend tem implementação completa e funcional (autenticação, vagas, trabalhadores, candidaturas, banco de talentos) mas banco de dados contém países extras que devem ser removidos. Todos os endpoints críticos testados e funcionando exceto limitação de países."
+    - agent: "testing"
+      message: "✅ TESTE ESPECÍFICO CONCLUÍDO: Endpoint /api/paises agora funciona corretamente, retornando exatamente os 6 países esperados após limpeza do banco. Problema crítico de países extras foi resolvido pelo main agent."
