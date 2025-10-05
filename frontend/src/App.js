@@ -336,7 +336,9 @@ const Dashboard = () => {
 
   const handleCandidatar = async (vagaId) => {
     try {
-      await axios.post(`${API}/vagas/${vagaId}/candidatar`);
+      await axios.post(`${API}/vagas/${vagaId}/candidatar`, {
+        mensagem: "Tenho interesse nesta vaga"
+      });
       alert('Candidatura enviada com sucesso!');
       fetchData(); // Atualizar dados
     } catch (error) {
