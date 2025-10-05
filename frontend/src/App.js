@@ -882,7 +882,18 @@ const BancoTalentosModal = ({ tipo, onClose }) => {
     }
   };
 
-  const handleAssinar = async () => {
+  const handleAssinar = () => {
+    // Validar se trabalhador selecionou profissões
+    if (tipo === 'trabalhador' && selectedProfissoes.length === 0) {
+      setError('Selecione pelo menos uma profissão');
+      return;
+    }
+    
+    setError('');
+    setShowPagamento(true);
+  };
+
+  const handlePagamentoSuccess = async (dadosPagamento) => {
     setLoading(true);
     setError('');
     
@@ -892,8 +903,14 @@ const BancoTalentosModal = ({ tipo, onClose }) => {
         : `${API}/banco-talentos/empresario/assinar`;
 
       const data = tipo === 'trabalhador' 
-        ? { profissao_ids: selectedProfissoes, descricao_adicional: descricao }
-        : {};
+        ? { 
+            profissao_ids: selectedProfissoes, 
+            descricao_adicional: descricao,
+            pagamento_id: dadosPagamento.id
+          }
+        : { 
+            pagamento_id: dadosPagamento.id 
+          };
 
       const response = await axios.post(endpoint, data);
       
