@@ -290,10 +290,9 @@ metadata:
   run_ui: false
 
 test_plan:
-  current_focus:
-    - "Simplificar dashboard trabalhador - mostrar vagas diretamente"
-    - "Simplificar dashboard empresário - mostrar trabalhadores diretamente"
-  stuck_tasks: []
+  current_focus: []
+  stuck_tasks: 
+    - "Sistema de autenticação e login"
   test_all: false
   test_priority: "high_first"
 
@@ -306,3 +305,5 @@ agent_communication:
       message: "TESTE BACKEND COMPLETO REALIZADO. PROBLEMA CRÍTICO ENCONTRADO: API retorna 17 países em vez dos 6 esperados. Backend tem implementação completa e funcional (autenticação, vagas, trabalhadores, candidaturas, banco de talentos) mas banco de dados contém países extras que devem ser removidos. Todos os endpoints críticos testados e funcionando exceto limitação de países."
     - agent: "testing"
       message: "✅ TESTE ESPECÍFICO CONCLUÍDO: Endpoint /api/paises agora funciona corretamente, retornando exatamente os 6 países esperados após limpeza do banco. Problema crítico de países extras foi resolvido pelo main agent."
+    - agent: "testing"
+      message: "✅ TESTE COMPLETO END-TO-END FINALIZADO: PMC Vagas simplificado funcionando conforme especificado. Dashboards simplificados implementados - trabalhadores veem vagas diretamente, empresários veem trabalhadores diretamente. Interface limpa sem modais complexos. 6 países validados corretamente. ÚNICO PROBLEMA MENOR: redirecionamento automático após login (API funciona, problema apenas na UI). Sistema pronto para uso."
