@@ -1706,6 +1706,7 @@ class VagaCreate(BaseModel):
     tipo_contrato: str = "efetivo"
     vagas_disponiveis: int = 1
     destaque: bool = False
+    pagamento_destaque_id: Optional[str] = None
 
 class VagaResponse(BaseModel):
     id: str
