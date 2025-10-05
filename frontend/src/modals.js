@@ -1280,8 +1280,180 @@ export const PagamentoModal = ({ plano, valor, onClose, onSuccess }) => {
                   placeholder="Email *"
                   className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
+                <input
+                  type="tel"
+                  name="telefone"
+                  value={formData.telefone}
+                  onChange={handleInputChange}
+                  required
+                  placeholder="Telefone *"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
               </div>
             </div>
+
+            {/* CARTÃO DE CRÉDITO */}
+            {metodo === 'cartao' && (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Número do Cartão *</label>
+                  <input
+                    type="text"
+                    name="numero_cartao"
+                    value={formData.numero_cartao}
+                    onChange={handleInputChange}
+                    required
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="1234 5678 9012 3456"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Nome no Cartão *</label>
+                  <input
+                    type="text"
+                    name="nome_cartao"
+                    value={formData.nome_cartao}
+                    onChange={handleInputChange}
+                    required
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="JOSÉ SILVA SANTOS"
+                  />
+                </div>
+
+                <div className="grid grid-cols-3 gap-4">
+                  <select
+                    name="mes_expira"
+                    value={formData.mes_expira}
+                    onChange={handleInputChange}
+                    required
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Mês</option>
+                    {[...Array(12)].map((_, i) => (
+                      <option key={i} value={String(i + 1).padStart(2, '0')}>
+                        {String(i + 1).padStart(2, '0')}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    name="ano_expira"
+                    value={formData.ano_expira}
+                    onChange={handleInputChange}
+                    required
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Ano</option>
+                    {[...Array(10)].map((_, i) => (
+                      <option key={i} value={2024 + i}>{2024 + i}</option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    name="cvv"
+                    value={formData.cvv}
+                    onChange={handleInputChange}
+                    required
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="CVV"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* MB WAY */}
+            {metodo === 'mbway' && (
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                <div className="text-center mb-4">
+                  <span className="text-4xl">📱</span>
+                  <h4 className="text-lg font-semibold text-blue-800 mt-2">MB Way</h4>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Número de Telemóvel *</label>
+                  <input
+                    type="tel"
+                    name="telefone_mbway"
+                    value={formData.telefone_mbway}
+                    onChange={handleInputChange}
+                    required
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-center text-lg"
+                    placeholder="912 345 678"
+                  />
+                  <p className="text-sm text-blue-600 mt-2 text-center">
+                    Receberá uma notificação MB Way para confirmar o pagamento de €{valor}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* TRANSFERÊNCIA BANCÁRIA */}
+            {metodo === 'transferencia' && (
+              <div className="space-y-4">
+                <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                  <h4 className="font-semibold text-green-800 mb-2">🏦 Dados para Transferência</h4>
+                  <div className="text-sm text-green-700 space-y-1">
+                    <p><strong>Beneficiário:</strong> PMC Vagas Internacional Lda</p>
+                    <p><strong>IBAN:</strong> PT50 0123 4567 8901 2345 6789 0</p>
+                    <p><strong>SWIFT/BIC:</strong> BMCGPT2L</p>
+                    <p><strong>Valor:</strong> €{valor}</p>
+                  </div>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Seu Nome Completo (Titular) *</label>
+                  <input
+                    type="text"
+                    name="nome_titular"
+                    value={formData.nome_titular}
+                    onChange={handleInputChange}
+                    required
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Nome do titular da conta"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Seu IBAN *</label>
+                  <input
+                    type="text"
+                    name="iban"
+                    value={formData.iban}
+                    onChange={handleInputChange}
+                    required
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="PT50 0000 0000 0000 0000 0000 0"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* PAGAMENTO POR REFERÊNCIA */}
+            {metodo === 'referencia' && (
+              <div className="bg-orange-50 border border-orange-200 rounded-lg p-6">
+                <div className="text-center mb-4">
+                  <span className="text-4xl">🏪</span>
+                  <h4 className="text-lg font-semibold text-orange-800 mt-2">Referência Multibanco</h4>
+                </div>
+                
+                <div className="bg-white border border-orange-300 rounded-lg p-4 text-center">
+                  <div className="text-lg font-bold text-gray-800 mb-2">Dados para Pagamento:</div>
+                  <div className="space-y-2 text-orange-800">
+                    <div><strong>Entidade:</strong> 12345</div>
+                    <div><strong>Referência:</strong> 123 456 789</div>
+                    <div><strong>Valor:</strong> €{valor}</div>
+                  </div>
+                  
+                  <div className="mt-4 text-sm text-orange-600">
+                    <p>✅ Use em qualquer ATM, MB Way ou Home Banking</p>
+                    <p>✅ Ativação automática após confirmação de pagamento</p>
+                  </div>
+                </div>
+                
+                <p className="text-sm text-orange-700 text-center mt-4">
+                  Após efetuar o pagamento, seu plano será ativado automaticamente em até 5 minutos.
+                </p>
+              </div>
+            )}
             
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Nome Completo *</label>
