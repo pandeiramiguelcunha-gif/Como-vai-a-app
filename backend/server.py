@@ -138,6 +138,24 @@ class DriverStatusUpdate(BaseModel):
 class AdminCommissionUpdate(BaseModel):
     commission_rate: float  # percentage (e.g., 5.0 for 5%)
 
+class UserProfileUpdate(BaseModel):
+    name: Optional[str] = None
+    phone: Optional[str] = None
+
+class TripRating(BaseModel):
+    rating: int  # 1-5 stars
+    comment: Optional[str] = None
+
+class NotificationResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    notification_id: str
+    user_id: str
+    title: str
+    message: str
+    type: str  # trip, wallet, system
+    read: bool
+    created_at: datetime
+
 # ============ AUTH HELPERS ============
 
 def hash_password(password: str) -> str:
@@ -342,6 +360,194 @@ async def process_google_session(request: Request, response: Response):
     user.pop("password_hash", None)
     user.pop("_id", None)
     return {"user": user, "access_token": access_token}
+
+# ============ USER PROFILE ENDPOINTS ============
+
+@auth_router.put("/profile")
+async def update_profile(profile: UserProfileUpdate, request: Request):
+    """Update user profile"""
+    user = await get_current_user(request)
+    
+    update_data = {}
+    if profile.name:
+        update_data["name"] = profile.name
+    if profile.phone is not None:
+        update_data["phone"] = profile.phone
+    
+    if not update_data:
+        raise HTTPException(status_code=400, detail="Nenhum dado para atualizar")
+    
+    update_data["updated_at"] = datetime.now(timezone.utc)
+    
+    await db.users.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": update_data}
+    )
+    
+    updated_user = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0})
+    return {"message": "Perfil atualizado", "user": updated_user}
+
+@auth_router.get("/stats")
+async def get_user_stats(request: Request):
+    """Get user statistics"""
+    user = await get_current_user(request)
+    
+    # Get trip stats
+    total_trips = await db.trips.count_documents({"user_id": user["user_id"], "status": "completed"})
+    
+    # Get total spent
+    transactions = await db.transactions.find(
+        {"user_id": user["user_id"], "type": "payment"},
+        {"_id": 0, "amount": 1}
+    ).to_list(1000)
+    total_spent = abs(sum(t.get("amount", 0) for t in transactions))
+    
+    # Get favorite operator
+    trips = await db.trips.find(
+        {"user_id": user["user_id"], "status": "completed"},
+        {"_id": 0, "operator": 1}
+    ).to_list(1000)
+    
+    operator_counts = {}
+    for trip in trips:
+        op = trip.get("operator", "unknown")
+        operator_counts[op] = operator_counts.get(op, 0) + 1
+    
+    favorite_operator = max(operator_counts, key=operator_counts.get) if operator_counts else None
+    
+    # Get average rating given
+    ratings = await db.ratings.find(
+        {"user_id": user["user_id"]},
+        {"_id": 0, "rating": 1}
+    ).to_list(1000)
+    avg_rating = sum(r.get("rating", 0) for r in ratings) / len(ratings) if ratings else 0
+    
+    return {
+        "total_trips": total_trips,
+        "total_spent": total_spent,
+        "favorite_operator": favorite_operator,
+        "average_rating_given": round(avg_rating, 1),
+        "member_since": user.get("created_at")
+    }
+
+# ============ RATINGS ENDPOINTS ============
+
+@trips_router.post("/{trip_id}/rate")
+async def rate_trip(trip_id: str, rating: TripRating, request: Request):
+    """Rate a completed trip"""
+    user = await get_current_user(request)
+    
+    if rating.rating < 1 or rating.rating > 5:
+        raise HTTPException(status_code=400, detail="Avaliação deve ser entre 1 e 5")
+    
+    trip = await db.trips.find_one({"trip_id": trip_id, "user_id": user["user_id"]})
+    if not trip:
+        raise HTTPException(status_code=404, detail="Viagem não encontrada")
+    
+    if trip["status"] != "completed":
+        raise HTTPException(status_code=400, detail="Só pode avaliar viagens concluídas")
+    
+    # Check if already rated
+    existing_rating = await db.ratings.find_one({"trip_id": trip_id})
+    if existing_rating:
+        raise HTTPException(status_code=400, detail="Esta viagem já foi avaliada")
+    
+    rating_doc = {
+        "rating_id": f"rating_{uuid.uuid4().hex[:12]}",
+        "trip_id": trip_id,
+        "user_id": user["user_id"],
+        "driver_id": trip.get("driver_id"),
+        "operator": trip["operator"],
+        "rating": rating.rating,
+        "comment": rating.comment,
+        "created_at": datetime.now(timezone.utc)
+    }
+    await db.ratings.insert_one(rating_doc)
+    
+    # Update trip with rating
+    await db.trips.update_one(
+        {"trip_id": trip_id},
+        {"$set": {"rating": rating.rating, "rating_comment": rating.comment}}
+    )
+    
+    # Create notification for driver if PMC Frota
+    if trip.get("driver_id"):
+        await db.notifications.insert_one({
+            "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+            "user_id": trip["driver_id"],
+            "title": "Nova avaliação",
+            "message": f"Recebeu uma avaliação de {rating.rating} estrelas",
+            "type": "rating",
+            "read": False,
+            "created_at": datetime.now(timezone.utc)
+        })
+    
+    return {"message": "Avaliação registada", "rating": rating.rating}
+
+@trips_router.get("/{trip_id}/rating")
+async def get_trip_rating(trip_id: str, request: Request):
+    """Get rating for a trip"""
+    user = await get_current_user(request)
+    
+    rating = await db.ratings.find_one(
+        {"trip_id": trip_id},
+        {"_id": 0}
+    )
+    
+    return rating
+
+# ============ NOTIFICATIONS ENDPOINTS ============
+
+@api_router.get("/notifications", response_model=List[NotificationResponse])
+async def get_notifications(request: Request):
+    """Get user notifications"""
+    user = await get_current_user(request)
+    
+    notifications = await db.notifications.find(
+        {"user_id": user["user_id"]},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(50)
+    
+    return notifications
+
+@api_router.get("/notifications/unread-count")
+async def get_unread_count(request: Request):
+    """Get count of unread notifications"""
+    user = await get_current_user(request)
+    
+    count = await db.notifications.count_documents({
+        "user_id": user["user_id"],
+        "read": False
+    })
+    
+    return {"count": count}
+
+@api_router.put("/notifications/{notification_id}/read")
+async def mark_notification_read(notification_id: str, request: Request):
+    """Mark notification as read"""
+    user = await get_current_user(request)
+    
+    result = await db.notifications.update_one(
+        {"notification_id": notification_id, "user_id": user["user_id"]},
+        {"$set": {"read": True}}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Notificação não encontrada")
+    
+    return {"message": "Notificação marcada como lida"}
+
+@api_router.put("/notifications/read-all")
+async def mark_all_notifications_read(request: Request):
+    """Mark all notifications as read"""
+    user = await get_current_user(request)
+    
+    await db.notifications.update_many(
+        {"user_id": user["user_id"], "read": False},
+        {"$set": {"read": True}}
+    )
+    
+    return {"message": "Todas as notificações marcadas como lidas"}
 
 # ============ WALLET ENDPOINTS ============
 

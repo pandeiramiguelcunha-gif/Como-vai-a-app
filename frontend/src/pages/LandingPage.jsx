@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/App";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Wallet, MapPin, Car, Shield, Zap, TrendingUp } from "lucide-react";
+import { ArrowRight, Wallet, MapPin, Car, Shield, Zap, TrendingUp, Smartphone, CreditCard, Clock, Star, Users, CheckCircle } from "lucide-react";
 
 const LandingPage = () => {
   const navigate = useNavigate();
@@ -13,6 +13,14 @@ const LandingPage = () => {
     else if (user.role === "driver") navigate("/driver");
     else navigate("/dashboard");
   }
+
+  const operators = [
+    { name: "Yango", color: "#FF5C00" },
+    { name: "Heetch", color: "#7B2CBF" },
+    { name: "T'leva", color: "#00A86B" },
+    { name: "UGO", color: "#1E40AF" },
+    { name: "PMC Frota", color: "#2563EB" }
+  ];
 
   return (
     <div className="min-h-screen bg-[#FAFAFA]">
@@ -60,20 +68,20 @@ const LandingPage = () => {
 
           {/* Hero Content */}
           <div className="px-6 py-20 lg:px-12 lg:py-32 max-w-4xl">
-            <p className="overline text-[#F37021] mb-4">MOBILIDADE & FINTECH EM ANGOLA</p>
+            <p className="text-xs uppercase tracking-[0.2em] font-semibold text-[#F37021] mb-4">CENTRAL DE TÁXI DE ANGOLA</p>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6 font-['Cabinet_Grotesk'] tracking-tight leading-tight">
-              Compare preços.<br />
-              Pague sem trocos.<br />
-              <span className="text-[#F37021]">Viaje tranquilo.</span>
+              Todos os táxis<br />
+              de Angola em<br />
+              <span className="text-[#F37021]">um só local.</span>
             </h1>
             <p className="text-lg text-white/80 mb-8 max-w-xl">
-              A primeira app angolana que compara preços de todas as operadoras de táxi e permite pagamento instantâneo com a sua Carteira PMC em Kwanzas.
+              Compare preços de Yango, Heetch, T'leva, UGO e PMC Frota. Pague sem trocos com a sua Carteira PMC em Kwanzas.
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4">
               <Button 
                 size="lg" 
-                className="bg-[#00603A] hover:bg-[#004d2e] text-white px-8"
+                className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white px-8"
                 onClick={() => navigate("/register")}
                 data-testid="hero-cta-btn"
               >
@@ -94,7 +102,7 @@ const LandingPage = () => {
             {/* Stats */}
             <div className="mt-12 flex gap-8 flex-wrap">
               <div>
-                <p className="text-3xl font-bold text-white font-['Cabinet_Grotesk']">5+</p>
+                <p className="text-3xl font-bold text-white font-['Cabinet_Grotesk']">5</p>
                 <p className="text-white/60 text-sm">Operadoras</p>
               </div>
               <div>
@@ -102,9 +110,21 @@ const LandingPage = () => {
                 <p className="text-white/60 text-sm">Taxa de Adesão</p>
               </div>
               <div>
-                <p className="text-3xl font-bold text-white font-['Cabinet_Grotesk']">100%</p>
-                <p className="text-white/60 text-sm">Seguro</p>
+                <p className="text-3xl font-bold text-white font-['Cabinet_Grotesk']">7%</p>
+                <p className="text-white/60 text-sm">Comissão</p>
               </div>
+            </div>
+
+            {/* Operators */}
+            <div className="mt-8 flex items-center gap-3 flex-wrap">
+              {operators.map((op) => (
+                <div 
+                  key={op.name}
+                  className="px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/20"
+                >
+                  <span className="text-white text-sm font-medium">{op.name}</span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -114,16 +134,16 @@ const LandingPage = () => {
       <section className="px-6 py-20 lg:px-12 lg:py-24">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <p className="overline text-[#00603A] mb-3">COMO FUNCIONA</p>
+            <p className="text-xs uppercase tracking-[0.2em] font-semibold text-[#2563EB] mb-3">COMO FUNCIONA</p>
             <h2 className="text-3xl sm:text-4xl font-bold text-[#0F172A] font-['Cabinet_Grotesk'] tracking-tight">
               Simplicidade em cada passo
             </h2>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
-            <div className="bg-white rounded-xl p-8 border border-[#E2E8F0] card-hover">
-              <div className="w-14 h-14 rounded-xl bg-[#00603A]/10 flex items-center justify-center mb-6">
-                <Wallet className="w-7 h-7 text-[#00603A]" />
+            <div className="bg-white rounded-2xl p-8 border border-[#E2E8F0] card-hover">
+              <div className="w-14 h-14 rounded-xl bg-[#2563EB]/10 flex items-center justify-center mb-6">
+                <Wallet className="w-7 h-7 text-[#2563EB]" />
               </div>
               <h3 className="text-xl font-bold text-[#0F172A] mb-3 font-['Cabinet_Grotesk']">
                 1. Carregue a Carteira
@@ -133,7 +153,7 @@ const LandingPage = () => {
               </p>
             </div>
 
-            <div className="bg-white rounded-xl p-8 border border-[#E2E8F0] card-hover">
+            <div className="bg-white rounded-2xl p-8 border border-[#E2E8F0] card-hover">
               <div className="w-14 h-14 rounded-xl bg-[#F37021]/10 flex items-center justify-center mb-6">
                 <MapPin className="w-7 h-7 text-[#F37021]" />
               </div>
@@ -145,7 +165,7 @@ const LandingPage = () => {
               </p>
             </div>
 
-            <div className="bg-white rounded-xl p-8 border border-[#E2E8F0] card-hover">
+            <div className="bg-white rounded-2xl p-8 border border-[#E2E8F0] card-hover">
               <div className="w-14 h-14 rounded-xl bg-[#16A34A]/10 flex items-center justify-center mb-6">
                 <Car className="w-7 h-7 text-[#16A34A]" />
               </div>
@@ -160,12 +180,45 @@ const LandingPage = () => {
         </div>
       </section>
 
+      {/* Payment Methods Section */}
+      <section className="px-6 py-16 lg:px-12 bg-[#F8FAFC]">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-10">
+            <p className="text-xs uppercase tracking-[0.2em] font-semibold text-[#F37021] mb-3">MÉTODOS DE PAGAMENTO</p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] font-['Cabinet_Grotesk'] tracking-tight">
+              Carregue a sua carteira facilmente
+            </h2>
+          </div>
+          
+          <div className="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto">
+            <div className="bg-white rounded-xl p-6 border border-[#E2E8F0] flex items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-[#F37021] flex items-center justify-center">
+                <Smartphone className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h4 className="font-bold text-[#0F172A]">Unitel Money</h4>
+                <p className="text-sm text-[#475569]">Carregamento instantâneo via telemóvel</p>
+              </div>
+            </div>
+            <div className="bg-white rounded-xl p-6 border border-[#E2E8F0] flex items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-[#2563EB] flex items-center justify-center">
+                <CreditCard className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h4 className="font-bold text-[#0F172A]">Multicaixa Express</h4>
+                <p className="text-sm text-[#475569]">Transferência bancária segura</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Benefits Section */}
       <section className="px-6 py-20 lg:px-12 lg:py-24 bg-white">
         <div className="max-w-6xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div>
-              <p className="overline text-[#F37021] mb-3">PORQUÊ PMC?</p>
+              <p className="text-xs uppercase tracking-[0.2em] font-semibold text-[#F37021] mb-3">PORQUÊ PMC?</p>
               <h2 className="text-3xl sm:text-4xl font-bold text-[#0F172A] font-['Cabinet_Grotesk'] tracking-tight mb-6">
                 O diferencial angolano
               </h2>
@@ -175,8 +228,8 @@ const LandingPage = () => {
 
               <div className="space-y-6">
                 <div className="flex gap-4">
-                  <div className="w-12 h-12 rounded-lg bg-[#00603A]/10 flex items-center justify-center flex-shrink-0">
-                    <Shield className="w-6 h-6 text-[#00603A]" />
+                  <div className="w-12 h-12 rounded-xl bg-[#2563EB]/10 flex items-center justify-center flex-shrink-0">
+                    <Shield className="w-6 h-6 text-[#2563EB]" />
                   </div>
                   <div>
                     <h4 className="font-bold text-[#0F172A] mb-1">Garantia de Pagamento</h4>
@@ -185,7 +238,7 @@ const LandingPage = () => {
                 </div>
 
                 <div className="flex gap-4">
-                  <div className="w-12 h-12 rounded-lg bg-[#F37021]/10 flex items-center justify-center flex-shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-[#F37021]/10 flex items-center justify-center flex-shrink-0">
                     <Zap className="w-6 h-6 text-[#F37021]" />
                   </div>
                   <div>
@@ -195,7 +248,7 @@ const LandingPage = () => {
                 </div>
 
                 <div className="flex gap-4">
-                  <div className="w-12 h-12 rounded-lg bg-[#16A34A]/10 flex items-center justify-center flex-shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-[#16A34A]/10 flex items-center justify-center flex-shrink-0">
                     <TrendingUp className="w-6 h-6 text-[#16A34A]" />
                   </div>
                   <div>
@@ -224,7 +277,7 @@ const LandingPage = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="px-6 py-20 lg:px-12 lg:py-24 pmc-gradient">
+      <section className="px-6 py-20 lg:px-12 lg:py-24 bg-gradient-to-br from-[#2563EB] to-[#1d4ed8]">
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-3xl sm:text-4xl font-bold text-white font-['Cabinet_Grotesk'] tracking-tight mb-6">
             Pronto para viajar melhor?
@@ -235,7 +288,7 @@ const LandingPage = () => {
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button 
               size="lg" 
-              className="bg-white text-[#00603A] hover:bg-white/90 px-8"
+              className="bg-white text-[#2563EB] hover:bg-white/90 px-8"
               onClick={() => navigate("/register")}
               data-testid="cta-register-btn"
             >
