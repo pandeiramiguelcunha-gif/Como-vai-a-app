@@ -59,27 +59,25 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <button 
-          onClick={() => navigate("/")}
-          className="flex items-center gap-2 text-[#475569] hover:text-[#0F172A] mb-6 transition-colors"
-          data-testid="back-btn"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span className="text-sm">Voltar</span>
-        </button>
+    <div className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center px-6 py-12">
+      <button 
+        onClick={() => navigate("/")}
+        className="absolute top-6 left-6 flex items-center gap-2 text-[#475569] hover:text-[#0F172A] transition-colors"
+        data-testid="back-btn"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        <span className="text-sm">Voltar</span>
+      </button>
 
-        <div className="flex items-center gap-3 mb-8">
+      <div className="w-full max-w-sm">
+        <div className="flex flex-col items-center mb-10">
           <img 
             src="https://customer-assets.emergentagent.com/job_mobility-hub-ao/artifacts/x84nkfdk_image_2dd54583-bc62-4a77-a5d8-051a845fd64e.png" 
             alt="PMC Logo" 
-            className="h-16 w-auto"
+            className="h-24 w-auto mb-4"
           />
-          <div>
-            <h1 className="text-2xl font-bold text-[#0F172A] font-['Cabinet_Grotesk']">Entrar</h1>
-            <p className="text-sm text-[#475569]">Aceda à sua conta PMC</p>
-          </div>
+          <h1 className="text-2xl font-bold text-[#0F172A] font-['Cabinet_Grotesk']">Entrar</h1>
+          <p className="text-sm text-[#475569]">Aceda à sua conta PMC</p>
         </div>
 
         {error && (
@@ -99,7 +97,7 @@ const LoginPage = () => {
                 placeholder="seu@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pl-11 h-12 border-[#E2E8F0] focus:border-[#00603A] focus:ring-[#00603A]/20"
+                className="pl-11 h-12 border-[#E2E8F0] focus:border-[#00603A] focus:ring-[#00603A]/20 bg-white"
                 required
                 data-testid="email-input"
               />
@@ -116,7 +114,7 @@ const LoginPage = () => {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pl-11 h-12 border-[#E2E8F0] focus:border-[#00603A] focus:ring-[#00603A]/20"
+                className="pl-11 h-12 border-[#E2E8F0] focus:border-[#00603A] focus:ring-[#00603A]/20 bg-white"
                 required
                 data-testid="password-input"
               />
@@ -125,7 +123,7 @@ const LoginPage = () => {
 
           <Button 
             type="submit" 
-            className="w-full h-12 bg-[#00603A] hover:bg-[#004d2e] text-white font-medium"
+            className="w-full h-12 bg-[#2563EB] hover:bg-[#1d4ed8] text-white font-medium"
             disabled={loading}
             data-testid="login-submit-btn"
           >
@@ -145,14 +143,14 @@ const LoginPage = () => {
             <div className="w-full border-t border-[#E2E8F0]"></div>
           </div>
           <div className="relative flex justify-center text-sm">
-            <span className="px-4 bg-white text-[#94A3B8]">ou continue com</span>
+            <span className="px-4 bg-[#FAFAFA] text-[#94A3B8]">ou continue com</span>
           </div>
         </div>
 
         <Button
           type="button"
           variant="outline"
-          className="w-full h-12 border-[#E2E8F0] hover:bg-[#F8FAFC]"
+          className="w-full h-12 border-[#E2E8F0] hover:bg-white bg-white"
           onClick={handleGoogleLogin}
           data-testid="google-login-btn"
         >
@@ -165,9 +163,9 @@ const LoginPage = () => {
           Continuar com Google
         </Button>
 
-        <p className="text-center text-sm text-[#475569] mt-6">
+        <p className="text-center text-sm text-[#475569] mt-8">
           Não tem conta?{" "}
-          <Link to="/register" className="text-[#00603A] font-medium hover:underline" data-testid="register-link">
+          <Link to="/register" className="text-[#2563EB] font-medium hover:underline" data-testid="register-link">
             Criar conta
           </Link>
         </p>

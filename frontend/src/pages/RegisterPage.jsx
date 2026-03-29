@@ -86,27 +86,25 @@ const RegisterPage = () => {
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-card max-w-md">
-        <button 
-          onClick={() => navigate("/")}
-          className="flex items-center gap-2 text-[#475569] hover:text-[#0F172A] mb-6 transition-colors"
-          data-testid="back-btn"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span className="text-sm">Voltar</span>
-        </button>
+    <div className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center px-6 py-12">
+      <button 
+        onClick={() => navigate("/")}
+        className="absolute top-6 left-6 flex items-center gap-2 text-[#475569] hover:text-[#0F172A] transition-colors"
+        data-testid="back-btn"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        <span className="text-sm">Voltar</span>
+      </button>
 
-        <div className="flex items-center gap-3 mb-8">
+      <div className="w-full max-w-sm">
+        <div className="flex flex-col items-center mb-8">
           <img 
             src="https://customer-assets.emergentagent.com/job_mobility-hub-ao/artifacts/x84nkfdk_image_2dd54583-bc62-4a77-a5d8-051a845fd64e.png" 
             alt="PMC Logo" 
-            className="h-16 w-auto"
+            className="h-20 w-auto mb-4"
           />
-          <div>
-            <h1 className="text-2xl font-bold text-[#0F172A] font-['Cabinet_Grotesk']">Criar Conta</h1>
-            <p className="text-sm text-[#475569]">Junte-se à PMC Angola</p>
-          </div>
+          <h1 className="text-2xl font-bold text-[#0F172A] font-['Cabinet_Grotesk']">Criar Conta</h1>
+          <p className="text-sm text-[#475569]">Junte-se à PMC Angola</p>
         </div>
 
         {/* Role Selection */}
@@ -114,22 +112,22 @@ const RegisterPage = () => {
           <button
             type="button"
             onClick={() => handleRoleChange("passenger")}
-            className={`p-4 rounded-xl border-2 transition-all ${
+            className={`p-4 rounded-xl border-2 transition-all bg-white ${
               formData.role === "passenger" 
-                ? "border-[#00603A] bg-[#00603A]/5" 
-                : "border-[#E2E8F0] hover:border-[#00603A]/50"
+                ? "border-[#2563EB] bg-[#2563EB]/5" 
+                : "border-[#E2E8F0] hover:border-[#2563EB]/50"
             }`}
             data-testid="role-passenger-btn"
           >
-            <Users className={`w-6 h-6 mx-auto mb-2 ${formData.role === "passenger" ? "text-[#00603A]" : "text-[#94A3B8]"}`} />
-            <p className={`text-sm font-medium ${formData.role === "passenger" ? "text-[#00603A]" : "text-[#475569]"}`}>
+            <Users className={`w-6 h-6 mx-auto mb-2 ${formData.role === "passenger" ? "text-[#2563EB]" : "text-[#94A3B8]"}`} />
+            <p className={`text-sm font-medium ${formData.role === "passenger" ? "text-[#2563EB]" : "text-[#475569]"}`}>
               Passageiro
             </p>
           </button>
           <button
             type="button"
             onClick={() => handleRoleChange("driver")}
-            className={`p-4 rounded-xl border-2 transition-all ${
+            className={`p-4 rounded-xl border-2 transition-all bg-white ${
               formData.role === "driver" 
                 ? "border-[#F37021] bg-[#F37021]/5" 
                 : "border-[#E2E8F0] hover:border-[#F37021]/50"
@@ -161,7 +159,7 @@ const RegisterPage = () => {
                 placeholder="João Silva"
                 value={formData.name}
                 onChange={handleChange}
-                className="pl-11 h-12 border-[#E2E8F0] focus:border-[#00603A] focus:ring-[#00603A]/20"
+                className="pl-11 h-12 border-[#E2E8F0] focus:border-[#2563EB] focus:ring-[#2563EB]/20 bg-white"
                 required
                 data-testid="name-input"
               />
@@ -179,7 +177,7 @@ const RegisterPage = () => {
                 placeholder="seu@email.com"
                 value={formData.email}
                 onChange={handleChange}
-                className="pl-11 h-12 border-[#E2E8F0] focus:border-[#00603A] focus:ring-[#00603A]/20"
+                className="pl-11 h-12 border-[#E2E8F0] focus:border-[#2563EB] focus:ring-[#2563EB]/20 bg-white"
                 required
                 data-testid="email-input"
               />
@@ -197,7 +195,7 @@ const RegisterPage = () => {
                 placeholder="+244 9XX XXX XXX"
                 value={formData.phone}
                 onChange={handleChange}
-                className="pl-11 h-12 border-[#E2E8F0] focus:border-[#00603A] focus:ring-[#00603A]/20"
+                className="pl-11 h-12 border-[#E2E8F0] focus:border-[#2563EB] focus:ring-[#2563EB]/20 bg-white"
                 data-testid="phone-input"
               />
             </div>
@@ -214,7 +212,7 @@ const RegisterPage = () => {
                 placeholder="Mínimo 6 caracteres"
                 value={formData.password}
                 onChange={handleChange}
-                className="pl-11 h-12 border-[#E2E8F0] focus:border-[#00603A] focus:ring-[#00603A]/20"
+                className="pl-11 h-12 border-[#E2E8F0] focus:border-[#2563EB] focus:ring-[#2563EB]/20 bg-white"
                 required
                 data-testid="password-input"
               />
@@ -232,7 +230,7 @@ const RegisterPage = () => {
                 placeholder="Repita a palavra-passe"
                 value={formData.confirmPassword}
                 onChange={handleChange}
-                className="pl-11 h-12 border-[#E2E8F0] focus:border-[#00603A] focus:ring-[#00603A]/20"
+                className="pl-11 h-12 border-[#E2E8F0] focus:border-[#2563EB] focus:ring-[#2563EB]/20 bg-white"
                 required
                 data-testid="confirm-password-input"
               />
@@ -244,7 +242,7 @@ const RegisterPage = () => {
             className={`w-full h-12 text-white font-medium ${
               formData.role === "driver" 
                 ? "bg-[#F37021] hover:bg-[#d45a0a]" 
-                : "bg-[#00603A] hover:bg-[#004d2e]"
+                : "bg-[#2563EB] hover:bg-[#1d4ed8]"
             }`}
             disabled={loading}
             data-testid="register-submit-btn"
@@ -265,14 +263,14 @@ const RegisterPage = () => {
             <div className="w-full border-t border-[#E2E8F0]"></div>
           </div>
           <div className="relative flex justify-center text-sm">
-            <span className="px-4 bg-white text-[#94A3B8]">ou continue com</span>
+            <span className="px-4 bg-[#FAFAFA] text-[#94A3B8]">ou continue com</span>
           </div>
         </div>
 
         <Button
           type="button"
           variant="outline"
-          className="w-full h-12 border-[#E2E8F0] hover:bg-[#F8FAFC]"
+          className="w-full h-12 border-[#E2E8F0] hover:bg-white bg-white"
           onClick={handleGoogleLogin}
           data-testid="google-register-btn"
         >
@@ -285,9 +283,9 @@ const RegisterPage = () => {
           Continuar com Google
         </Button>
 
-        <p className="text-center text-sm text-[#475569] mt-6">
+        <p className="text-center text-sm text-[#475569] mt-8">
           Já tem conta?{" "}
-          <Link to="/login" className="text-[#00603A] font-medium hover:underline" data-testid="login-link">
+          <Link to="/login" className="text-[#2563EB] font-medium hover:underline" data-testid="login-link">
             Entrar
           </Link>
         </p>
