@@ -1,0 +1,100 @@
+{
+  "summary": "Tested new features: Referral system with locked bonus (250 Kz each, locked until first trip) and mandatory photo upload during registration. All 34 backend tests pass (100%). Frontend features verified: photo upload field with camera icon, photo required validation, locked_bonus display in wallet, PromoReferralModal with 250 Kz text.",
+  
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "/api/driver/earnings",
+        "issue": "TypeError comparing offset-naive and offset-aware datetimes",
+        "status": "FIXED - Added timezone handling for completed_at comparison"
+      }
+    ]
+  },
+  
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  
+  "passed_tests": [
+    "Registration page shows photo upload field (circular dashed border with camera icon)",
+    "Registration requires photo - error shown if no photo selected: 'A foto é obrigatória para a segurança de todos'",
+    "Registration with photo upload works (creates account + uploads photo)",
+    "Photo is stored and accessible via /api/uploads/{filename}",
+    "Referral system: /api/referral/code returns user's referral code (PMC prefix)",
+    "Referral system: /api/referral/apply adds 250 Kz as locked_bonus (not balance)",
+    "Wallet shows locked_bonus field in /api/wallet/balance response",
+    "ClientDashboard wallet card shows 'bónus pendente' when locked_bonus > 0",
+    "DriverDashboard wallet shows 'bónus pendente' when locked_bonus > 0",
+    "PromoReferralModal shows '250 Kz' text for referral bonus",
+    "Trip completion unlocks referral bonus (moves locked_bonus to balance) for first trip",
+    "Notification sent to both users when bonus is unlocked",
+    "Full referral flow tested: register user A -> get code -> register user B -> apply code -> verify locked_bonus -> complete trip -> verify bonus unlocked",
+    "Existing features still work: login, trip booking, wallet topup, admin dashboard"
+  ],
+  
+  "test_report_links": [
+    "/app/backend/tests/test_pmc_api.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  
+  "action_items": [],
+  
+  "critical_code_review_comments": [
+    "Photo upload endpoint works correctly with multipart form data",
+    "Referral bonus correctly adds to locked_bonus instead of balance",
+    "unlock_referral_bonus() correctly moves locked_bonus to balance on first trip completion",
+    "Notifications are sent to both referrer and referred user when bonus is unlocked"
+  ],
+  
+  "updated_files": [
+    "/app/backend/server.py - Fixed datetime comparison bug in driver earnings endpoint",
+    "/app/backend/tests/test_pmc_api.py - Added new tests for referral features and photo upload"
+  ],
+  
+  "success_rate": {
+    "backend": "100% (34/34 tests passed)",
+    "frontend": "100%"
+  },
+  
+  "test_credentials": {
+    "admin": "admin@pmc.ao / admin123",
+    "driver": "motorista@pmc.ao / motorista123",
+    "passenger": "Register via /register page with photo"
+  },
+  
+  "seed_data_creation": "Backend automatically seeds admin and driver accounts on startup",
+  
+  "retest_needed": false,
+  
+  "should_main_agent_self_test": false,
+  
+  "context_for_next_testing_agent": "New features tested and working: 1) Photo upload during registration is mandatory with validation. 2) Referral system adds 250 Kz to locked_bonus (not balance) for both users. 3) Bonus is unlocked when referred user completes first trip. 4) Notifications sent to both users on unlock. Fixed datetime comparison bug in driver earnings endpoint.",
+  
+  "mocked_apis": {
+    "has_mocked_apis": true,
+    "mocked_apis_list": [
+      "wallet/topup - simulated payment via Unitel Money and Multicaixa Express",
+      "trips/compare - simulated pricing for PMC Frota",
+      "trips/book - simulated booking with balance freeze"
+    ]
+  },
+  
+  "new_features_tested": {
+    "photo_upload": {
+      "endpoint": "/api/auth/upload-photo",
+      "frontend_validation": "Photo required before registration submit",
+      "storage": "/app/backend/uploads/",
+      "access": "/api/uploads/{filename}"
+    },
+    "referral_system": {
+      "get_code": "/api/referral/code - Returns PMC{user_id_suffix} format",
+      "apply_code": "/api/referral/apply - Adds 250 Kz to locked_bonus for both users",
+      "unlock_trigger": "First completed trip by referred user",
+      "unlock_action": "Moves locked_bonus to balance for both users",
+      "notifications": "Sent to both users with title 'Bónus desbloqueado!'"
+    }
+  }
+}

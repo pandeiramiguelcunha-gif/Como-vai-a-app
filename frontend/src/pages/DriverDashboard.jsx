@@ -310,6 +310,11 @@ const DriverDashboard = () => {
                   <p className="text-3xl font-bold font-['Cabinet_Grotesk'] mt-1">
                     {formatCurrency(wallet?.balance || 0)}
                   </p>
+                  {(wallet?.locked_bonus || 0) > 0 && (
+                    <p className="text-yellow-300/90 text-sm mt-1" data-testid="driver-locked-bonus">
+                      {formatCurrency(wallet?.locked_bonus)} bónus pendente
+                    </p>
+                  )}
                 </div>
                 <Wallet className="w-10 h-10 text-white/30" />
               </div>

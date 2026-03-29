@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
-import { useAuth } from "@/App";
+import { useAuth, API } from "@/App";
+import axios from "axios";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { ArrowLeft, Mail, Lock, User, Phone, Loader2, Car, Users } from "lucide-react";
+import { ArrowLeft, Mail, Lock, User, Phone, Loader2, Car, Users, Camera } from "lucide-react";
 
 // Helper to format API error detail
 function formatApiErrorDetail(detail) {
@@ -30,6 +31,8 @@ const RegisterPage = () => {
     confirmPassword: "",
     role: searchParams.get("role") === "driver" ? "driver" : "passenger"
   });
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -48,6 +51,21 @@ const RegisterPage = () => {
     setFormData({ ...formData, role });
   };
 
+  const handlePhotoSelect = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Selecione uma imagem válida");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Imagem demasiado grande (máx. 5MB)");
+      return;
+    }
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -62,11 +80,31 @@ const RegisterPage = () => {
       return;
     }
 
+    if (!photoFile) {
+      setError("A foto é obrigatória para a segurança de todos");
+      return;
+    }
+
     setLoading(true);
 
     try {
       const { confirmPassword, ...userData } = formData;
       const data = await register(userData);
+      
+      // Upload photo after registration
+      if (photoFile) {
+        const photoFormData = new FormData();
+        photoFormData.append("file", photoFile);
+        try {
+          await axios.post(`${API}/auth/upload-photo`, photoFormData, {
+            withCredentials: true,
+            headers: { "Content-Type": "multipart/form-data" }
+          });
+        } catch (photoErr) {
+          console.error("Photo upload error:", photoErr);
+        }
+      }
+      
       toast.success("Conta criada com sucesso!");
       
       // Navigate based on role
@@ -148,6 +186,35 @@ const RegisterPage = () => {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Photo Upload */}
+          <div className="flex flex-col items-center mb-2">
+            <label htmlFor="photo-upload" className="cursor-pointer group" data-testid="photo-upload-label">
+              <div className={`w-24 h-24 rounded-full border-2 border-dashed flex items-center justify-center overflow-hidden transition-colors ${
+                photoPreview 
+                  ? "border-[#16A34A]" 
+                  : "border-[#CBD5E1] group-hover:border-[#2563EB]"
+              }`}>
+                {photoPreview ? (
+                  <img src={photoPreview} alt="Foto" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="text-center">
+                    <Camera className="w-8 h-8 text-[#94A3B8] mx-auto" />
+                    <p className="text-[10px] text-[#94A3B8] mt-1">Foto</p>
+                  </div>
+                )}
+              </div>
+              <input
+                id="photo-upload"
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoSelect}
+                className="hidden"
+                data-testid="photo-input"
+              />
+            </label>
+            <p className="text-xs text-[#94A3B8] mt-2">Foto obrigatória (segurança)</p>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="name" className="text-[#0F172A] font-medium">Nome Completo</Label>
             <div className="relative">

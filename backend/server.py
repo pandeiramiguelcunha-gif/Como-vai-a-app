@@ -1,7 +1,8 @@
 from dotenv import load_dotenv
 load_dotenv()
 
-from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends, UploadFile, File
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
@@ -17,6 +18,8 @@ from datetime import datetime, timezone, timedelta
 from bson import ObjectId
 
 ROOT_DIR = Path(__file__).parent
+UPLOADS_DIR = ROOT_DIR / "uploads"
+UPLOADS_DIR.mkdir(exist_ok=True)
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
@@ -70,6 +73,7 @@ class WalletResponse(BaseModel):
     user_id: str
     balance: float
     frozen_balance: float
+    locked_bonus: float = 0.0
     currency: str = "Kz"
     updated_at: datetime
 
@@ -240,6 +244,7 @@ async def register(user_data: UserCreate, response: Response):
         "user_id": user_id,
         "balance": 0.0,
         "frozen_balance": 0.0,
+        "locked_bonus": 0.0,
         "currency": "Kz",
         "created_at": datetime.now(timezone.utc),
         "updated_at": datetime.now(timezone.utc)
@@ -336,6 +341,7 @@ async def process_google_session(request: Request, response: Response):
             "user_id": user_id,
             "balance": 0.0,
             "frozen_balance": 0.0,
+            "locked_bonus": 0.0,
             "currency": "Kz",
             "created_at": datetime.now(timezone.utc),
             "updated_at": datetime.now(timezone.utc)
@@ -386,6 +392,36 @@ async def update_profile(profile: UserProfileUpdate, request: Request):
     
     updated_user = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0})
     return {"message": "Perfil atualizado", "user": updated_user}
+
+@auth_router.post("/upload-photo")
+async def upload_photo(request: Request, file: UploadFile = File(...)):
+    """Upload profile photo for security verification"""
+    user = await get_current_user(request)
+    
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Ficheiro deve ser uma imagem")
+    
+    # Limit file size (5MB)
+    contents = await file.read()
+    if len(contents) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Imagem demasiado grande (máx. 5MB)")
+    
+    # Save file
+    ext = file.filename.rsplit(".", 1)[-1] if "." in file.filename else "jpg"
+    filename = f"{user['user_id']}_photo.{ext}"
+    filepath = UPLOADS_DIR / filename
+    
+    with open(filepath, "wb") as f:
+        f.write(contents)
+    
+    photo_url = f"/api/uploads/{filename}"
+    
+    await db.users.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {"photo_url": photo_url, "updated_at": datetime.now(timezone.utc)}}
+    )
+    
+    return {"message": "Foto carregada com sucesso", "photo_url": photo_url}
 
 @auth_router.get("/stats")
 async def get_user_stats(request: Request):
@@ -557,6 +593,9 @@ async def get_wallet_balance(request: Request):
     wallet = await db.wallets.find_one({"user_id": user["user_id"]}, {"_id": 0})
     if not wallet:
         raise HTTPException(status_code=404, detail="Carteira não encontrada")
+    # Ensure locked_bonus exists for old wallets
+    if "locked_bonus" not in wallet:
+        wallet["locked_bonus"] = 0.0
     return wallet
 
 @wallet_router.post("/topup")
@@ -871,12 +910,82 @@ async def complete_trip(trip_id: str, request: Request):
             "created_at": datetime.now(timezone.utc)
         })
     
+    # Check and unlock referral bonus for passenger's first trip
+    passenger_completed = await db.trips.count_documents({
+        "user_id": trip["user_id"], "status": "completed"
+    })
+    if passenger_completed == 1:
+        await unlock_referral_bonus(trip["user_id"])
+    
+    # Check and unlock referral bonus for driver's first completed trip
+    driver_completed = await db.trips.count_documents({
+        "driver_id": user["user_id"], "status": "completed"
+    })
+    if driver_completed == 1:
+        await unlock_referral_bonus(user["user_id"])
+    
     return {
         "message": "Viagem concluída",
         "final_price": final_price,
         "commission": commission,
         "driver_earnings": driver_earnings
     }
+
+async def unlock_referral_bonus(user_id: str):
+    """Unlock referral bonus when a referred user completes their first trip"""
+    # Check if this user was referred and bonus is still locked
+    referral_use = await db.referral_uses.find_one({
+        "referred_user_id": user_id,
+        "unlocked": False
+    })
+    if not referral_use:
+        return
+    
+    bonus = referral_use["bonus_amount"]
+    
+    # Unlock for referred user: move locked_bonus to balance
+    await db.wallets.update_one(
+        {"user_id": user_id},
+        {
+            "$inc": {"balance": bonus, "locked_bonus": -bonus},
+            "$set": {"updated_at": datetime.now(timezone.utc)}
+        }
+    )
+    
+    # Unlock for referrer: move locked_bonus to balance
+    await db.wallets.update_one(
+        {"user_id": referral_use["referrer_user_id"]},
+        {
+            "$inc": {"balance": bonus, "locked_bonus": -bonus},
+            "$set": {"updated_at": datetime.now(timezone.utc)}
+        }
+    )
+    
+    # Mark referral as unlocked
+    await db.referral_uses.update_one(
+        {"_id": referral_use["_id"]},
+        {"$set": {"unlocked": True, "unlocked_at": datetime.now(timezone.utc)}}
+    )
+    
+    # Update transaction statuses
+    await db.transactions.update_many(
+        {"user_id": {"$in": [user_id, referral_use["referrer_user_id"]]}, "type": "referral_locked", "status": "locked"},
+        {"$set": {"status": "completed", "type": "referral"}}
+    )
+    
+    # Notify both users
+    for uid in [user_id, referral_use["referrer_user_id"]]:
+        await db.notifications.insert_one({
+            "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+            "user_id": uid,
+            "title": "Bónus desbloqueado!",
+            "message": f"O seu bónus de referência de {bonus} Kz foi desbloqueado!",
+            "type": "wallet",
+            "read": False,
+            "created_at": datetime.now(timezone.utc)
+        })
+    
+    logger.info(f"Referral bonus unlocked for {user_id} and {referral_use['referrer_user_id']}")
 
 @driver_router.get("/earnings")
 async def get_driver_earnings(request: Request):
@@ -893,7 +1002,15 @@ async def get_driver_earnings(request: Request):
     
     # Today's earnings
     today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-    today_trips = [t for t in trips if t.get("completed_at") and t["completed_at"] >= today_start]
+    today_trips = []
+    for t in trips:
+        completed_at = t.get("completed_at")
+        if completed_at:
+            # Handle both offset-naive and offset-aware datetimes
+            if completed_at.tzinfo is None:
+                completed_at = completed_at.replace(tzinfo=timezone.utc)
+            if completed_at >= today_start:
+                today_trips.append(t)
     today_earnings = sum(t.get("driver_earnings", 0) for t in today_trips)
     
     return {
@@ -1143,7 +1260,7 @@ async def get_referral_code(request: Request):
 
 @api_router.post("/referral/apply")
 async def apply_referral_code(request: Request):
-    """Apply a referral code when signing up"""
+    """Apply a referral code - bonus appears in wallet but is locked until first trip"""
     user = await get_current_user(request)
     body = await request.json()
     code = body.get("code", "").upper()
@@ -1161,18 +1278,17 @@ async def apply_referral_code(request: Request):
     if referrer["user_id"] == user["user_id"]:
         raise HTTPException(status_code=400, detail="Não pode usar o seu próprio código")
     
-    REFERRAL_BONUS = 500  # 500 Kz for both
+    REFERRAL_BONUS = 250  # 250 Kz for each
     
-    # Credit referred user
+    # Add bonus as LOCKED (visible but not spendable until first trip)
     await db.wallets.update_one(
         {"user_id": user["user_id"]},
-        {"$inc": {"balance": REFERRAL_BONUS}, "$set": {"updated_at": datetime.now(timezone.utc)}}
+        {"$inc": {"locked_bonus": REFERRAL_BONUS}, "$set": {"updated_at": datetime.now(timezone.utc)}}
     )
     
-    # Credit referrer
     await db.wallets.update_one(
         {"user_id": referrer["user_id"]},
-        {"$inc": {"balance": REFERRAL_BONUS}, "$set": {"updated_at": datetime.now(timezone.utc)}}
+        {"$inc": {"locked_bonus": REFERRAL_BONUS}, "$set": {"updated_at": datetime.now(timezone.utc)}}
     )
     
     # Update referral stats
@@ -1181,16 +1297,18 @@ async def apply_referral_code(request: Request):
         {"$inc": {"referral_count": 1, "total_earned": REFERRAL_BONUS}}
     )
     
-    # Record use
+    # Record use (unlocked=false until first trip)
     await db.referral_uses.insert_one({
         "referrer_user_id": referrer["user_id"],
         "referred_user_id": user["user_id"],
         "code": code,
         "bonus_amount": REFERRAL_BONUS,
+        "unlocked": False,
+        "unlocked_at": None,
         "created_at": datetime.now(timezone.utc)
     })
     
-    # Record transactions
+    # Record locked bonus transactions
     for uid in [user["user_id"], referrer["user_id"]]:
         wallet = await db.wallets.find_one({"user_id": uid})
         if wallet:
@@ -1199,13 +1317,17 @@ async def apply_referral_code(request: Request):
                 "wallet_id": wallet["wallet_id"],
                 "user_id": uid,
                 "amount": REFERRAL_BONUS,
-                "type": "referral",
-                "description": "Bónus de referência PMC",
-                "status": "completed",
+                "type": "referral_locked",
+                "description": "Bónus de referência (bloqueado até 1ª viagem)",
+                "status": "locked",
                 "created_at": datetime.now(timezone.utc)
             })
     
-    return {"message": f"Código aplicado! Bónus de {REFERRAL_BONUS} Kz adicionado", "bonus": REFERRAL_BONUS}
+    return {
+        "message": f"Código aplicado! Bónus de {REFERRAL_BONUS} Kz adicionado (desbloqueado na 1ª viagem)",
+        "bonus": REFERRAL_BONUS,
+        "locked": True
+    }
 
 # ============ ROOT ENDPOINT ============
 
@@ -1220,6 +1342,9 @@ api_router.include_router(trips_router)
 api_router.include_router(driver_router)
 api_router.include_router(admin_router)
 app.include_router(api_router)
+
+# Mount uploads directory for serving photos
+app.mount("/api/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
 # CORS
 app.add_middleware(
@@ -1263,6 +1388,7 @@ async def startup_event():
             "user_id": admin_id,
             "balance": 0.0,
             "frozen_balance": 0.0,
+            "locked_bonus": 0.0,
             "currency": "Kz",
             "created_at": datetime.now(timezone.utc),
             "updated_at": datetime.now(timezone.utc)
@@ -1290,6 +1416,7 @@ async def startup_event():
             "user_id": driver_id,
             "balance": 0.0,
             "frozen_balance": 0.0,
+            "locked_bonus": 0.0,
             "currency": "Kz",
             "created_at": datetime.now(timezone.utc),
             "updated_at": datetime.now(timezone.utc)

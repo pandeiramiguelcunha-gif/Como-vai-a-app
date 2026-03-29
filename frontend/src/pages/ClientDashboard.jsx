@@ -272,6 +272,11 @@ const ClientDashboard = () => {
                     {formatCurrency(wallet?.frozen_balance)} congelados
                   </p>
                 )}
+                {(wallet?.locked_bonus || 0) > 0 && (
+                  <p className="text-yellow-300/90 text-sm mt-1" data-testid="locked-bonus">
+                    {formatCurrency(wallet?.locked_bonus)} bónus pendente
+                  </p>
+                )}
               </div>
               <Wallet className="w-8 h-8 text-white/30" />
             </div>

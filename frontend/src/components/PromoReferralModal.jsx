@@ -191,7 +191,9 @@ const PromoReferralModal = ({ isOpen, onClose, onSuccess }) => {
             {/* Apply Referral Code */}
             <div className="border-t border-[#E2E8F0] pt-4">
               <p className="text-sm text-[#475569] mb-3">
-                Tem um código de um amigo? Aplique e ambos recebem <strong>500 Kz</strong>!
+                Tem um código de um amigo? Aplique e ambos recebem <strong>250 Kz</strong>!
+                <br />
+                <span className="text-xs text-[#94A3B8]">O bónus é desbloqueado quando completar a 1ª viagem.</span>
               </p>
               <Input
                 placeholder="Código do amigo (ex: PMCABC123)"

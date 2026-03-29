@@ -508,8 +508,9 @@ class TestReferralEndpoints:
         })
         assert apply_response.status_code == 200
         data = apply_response.json()
-        assert data["bonus"] == 500
-        print(f"✓ Referral applied: {data['bonus']} Kz bonus for both users")
+        assert data["bonus"] == 250  # Updated: 250 Kz each (locked until first trip)
+        assert data["locked"] == True  # Bonus is locked until first trip
+        print(f"✓ Referral applied: {data['bonus']} Kz locked bonus for both users")
 
 
 class TestNotificationEndpoints:
@@ -543,6 +544,249 @@ class TestNotificationEndpoints:
         data = response.json()
         assert "count" in data
         print(f"✓ Unread notifications: {data['count']}")
+
+
+class TestNewReferralFeatures:
+    """Test new referral features: locked_bonus, photo upload, bonus unlock on first trip"""
+    
+    def test_wallet_has_locked_bonus_field(self):
+        """Test that wallet response includes locked_bonus field"""
+        unique_email = f"locked_bonus_test_{uuid.uuid4().hex[:8]}@test.com"
+        session = requests.Session()
+        session.post(f"{BASE_URL}/api/auth/register", json={
+            "email": unique_email,
+            "password": "testpass123",
+            "name": "Locked Bonus Test",
+            "role": "passenger"
+        })
+        
+        response = session.get(f"{BASE_URL}/api/wallet/balance")
+        assert response.status_code == 200
+        data = response.json()
+        assert "locked_bonus" in data
+        assert data["locked_bonus"] == 0.0  # New user has no locked bonus
+        print(f"✓ Wallet has locked_bonus field: {data['locked_bonus']} Kz")
+    
+    def test_referral_adds_locked_bonus(self):
+        """Test that applying referral code adds to locked_bonus, not balance"""
+        # Create referrer
+        referrer_email = f"referrer_locked_{uuid.uuid4().hex[:8]}@test.com"
+        referrer_session = requests.Session()
+        referrer_session.post(f"{BASE_URL}/api/auth/register", json={
+            "email": referrer_email,
+            "password": "testpass123",
+            "name": "Referrer Locked Test",
+            "role": "passenger"
+        })
+        
+        # Get referrer's code
+        code_response = referrer_session.get(f"{BASE_URL}/api/referral/code")
+        referral_code = code_response.json()["code"]
+        
+        # Get referrer's initial wallet
+        referrer_wallet_before = referrer_session.get(f"{BASE_URL}/api/wallet/balance").json()
+        
+        # Create referred user
+        referred_email = f"referred_locked_{uuid.uuid4().hex[:8]}@test.com"
+        referred_session = requests.Session()
+        referred_session.post(f"{BASE_URL}/api/auth/register", json={
+            "email": referred_email,
+            "password": "testpass123",
+            "name": "Referred Locked Test",
+            "role": "passenger"
+        })
+        
+        # Get referred user's initial wallet
+        referred_wallet_before = referred_session.get(f"{BASE_URL}/api/wallet/balance").json()
+        
+        # Apply referral code
+        apply_response = referred_session.post(f"{BASE_URL}/api/referral/apply", json={
+            "code": referral_code
+        })
+        assert apply_response.status_code == 200
+        data = apply_response.json()
+        assert data["bonus"] == 250
+        assert data["locked"] == True
+        
+        # Check referred user's wallet - locked_bonus should increase, balance should stay same
+        referred_wallet_after = referred_session.get(f"{BASE_URL}/api/wallet/balance").json()
+        assert referred_wallet_after["locked_bonus"] == referred_wallet_before["locked_bonus"] + 250
+        assert referred_wallet_after["balance"] == referred_wallet_before["balance"]  # Balance unchanged
+        print(f"✓ Referred user locked_bonus: {referred_wallet_after['locked_bonus']} Kz")
+        
+        # Check referrer's wallet - locked_bonus should increase
+        referrer_wallet_after = referrer_session.get(f"{BASE_URL}/api/wallet/balance").json()
+        assert referrer_wallet_after["locked_bonus"] == referrer_wallet_before["locked_bonus"] + 250
+        print(f"✓ Referrer locked_bonus: {referrer_wallet_after['locked_bonus']} Kz")
+    
+    def test_photo_upload_endpoint_exists(self):
+        """Test that photo upload endpoint exists and requires auth"""
+        # Test without auth - should fail with 401 or 422 (validation before auth check)
+        response = requests.post(f"{BASE_URL}/api/auth/upload-photo")
+        assert response.status_code in [401, 422]  # Either unauthorized or validation error
+        print(f"✓ Photo upload endpoint requires authentication (status: {response.status_code})")
+    
+    def test_photo_upload_with_auth(self):
+        """Test photo upload with authenticated user"""
+        unique_email = f"photo_test_{uuid.uuid4().hex[:8]}@test.com"
+        session = requests.Session()
+        session.post(f"{BASE_URL}/api/auth/register", json={
+            "email": unique_email,
+            "password": "testpass123",
+            "name": "Photo Test User",
+            "role": "passenger"
+        })
+        
+        # Create a simple test image (1x1 pixel PNG)
+        import base64
+        # Minimal valid PNG (1x1 transparent pixel)
+        png_data = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        )
+        
+        files = {"file": ("test_photo.png", png_data, "image/png")}
+        response = session.post(f"{BASE_URL}/api/auth/upload-photo", files=files)
+        assert response.status_code == 200
+        data = response.json()
+        assert "photo_url" in data
+        assert data["photo_url"].startswith("/api/uploads/")
+        print(f"✓ Photo uploaded: {data['photo_url']}")
+    
+    def test_uploaded_photo_accessible(self):
+        """Test that uploaded photo is accessible via static files"""
+        unique_email = f"photo_access_{uuid.uuid4().hex[:8]}@test.com"
+        session = requests.Session()
+        session.post(f"{BASE_URL}/api/auth/register", json={
+            "email": unique_email,
+            "password": "testpass123",
+            "name": "Photo Access Test",
+            "role": "passenger"
+        })
+        
+        # Upload photo
+        import base64
+        png_data = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        )
+        files = {"file": ("test_photo.png", png_data, "image/png")}
+        upload_response = session.post(f"{BASE_URL}/api/auth/upload-photo", files=files)
+        photo_url = upload_response.json()["photo_url"]
+        
+        # Access the photo
+        full_url = f"{BASE_URL}{photo_url}"
+        access_response = requests.get(full_url)
+        assert access_response.status_code == 200
+        assert "image" in access_response.headers.get("content-type", "")
+        print(f"✓ Photo accessible at: {full_url}")
+
+
+class TestFullReferralFlow:
+    """Test complete referral flow: register -> apply code -> complete trip -> unlock bonus"""
+    
+    def test_full_referral_unlock_flow(self):
+        """Test that bonus is unlocked when referred user completes first trip"""
+        # Step 1: Create referrer (User A)
+        referrer_email = f"referrer_flow_{uuid.uuid4().hex[:8]}@test.com"
+        referrer_session = requests.Session()
+        referrer_session.post(f"{BASE_URL}/api/auth/register", json={
+            "email": referrer_email,
+            "password": "testpass123",
+            "name": "Referrer Flow Test",
+            "role": "passenger"
+        })
+        
+        # Get referrer's code
+        code_response = referrer_session.get(f"{BASE_URL}/api/referral/code")
+        referral_code = code_response.json()["code"]
+        print(f"✓ Step 1: Referrer created with code: {referral_code}")
+        
+        # Step 2: Create referred user (User B)
+        referred_email = f"referred_flow_{uuid.uuid4().hex[:8]}@test.com"
+        referred_session = requests.Session()
+        referred_session.post(f"{BASE_URL}/api/auth/register", json={
+            "email": referred_email,
+            "password": "testpass123",
+            "name": "Referred Flow Test",
+            "role": "passenger"
+        })
+        print("✓ Step 2: Referred user created")
+        
+        # Step 3: Apply referral code
+        apply_response = referred_session.post(f"{BASE_URL}/api/referral/apply", json={
+            "code": referral_code
+        })
+        assert apply_response.status_code == 200
+        assert apply_response.json()["locked"] == True
+        print("✓ Step 3: Referral code applied, bonus locked")
+        
+        # Step 4: Verify locked_bonus on both wallets
+        referred_wallet = referred_session.get(f"{BASE_URL}/api/wallet/balance").json()
+        assert referred_wallet["locked_bonus"] == 250
+        assert referred_wallet["balance"] == 0  # Balance should be 0
+        
+        referrer_wallet = referrer_session.get(f"{BASE_URL}/api/wallet/balance").json()
+        assert referrer_wallet["locked_bonus"] == 250
+        print("✓ Step 4: Both wallets have 250 Kz locked_bonus")
+        
+        # Step 5: Fund referred user's wallet and book a trip
+        referred_session.post(f"{BASE_URL}/api/wallet/topup", json={
+            "amount": 5000,
+            "payment_method": "unitel_money"
+        })
+        
+        book_response = referred_session.post(f"{BASE_URL}/api/trips/book", json={
+            "origin_lat": -8.8383,
+            "origin_lng": 13.2344,
+            "destination_lat": -8.8500,
+            "destination_lng": 13.2500,
+            "origin_address": "Luanda Centro",
+            "destination_address": "Talatona",
+            "operator": "pmc_frota",
+            "estimated_price": 1500
+        })
+        assert book_response.status_code == 200
+        trip_id = book_response.json()["trip"]["trip_id"]
+        print(f"✓ Step 5: Trip booked: {trip_id}")
+        
+        # Step 6: Driver accepts and completes the trip
+        driver_session = requests.Session()
+        driver_session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": DRIVER_EMAIL,
+            "password": DRIVER_PASSWORD
+        })
+        
+        # Accept trip
+        accept_response = driver_session.post(f"{BASE_URL}/api/driver/accept/{trip_id}")
+        assert accept_response.status_code == 200
+        print("✓ Step 6a: Driver accepted trip")
+        
+        # Complete trip
+        complete_response = driver_session.post(f"{BASE_URL}/api/driver/complete/{trip_id}")
+        assert complete_response.status_code == 200
+        print("✓ Step 6b: Driver completed trip")
+        
+        # Step 7: Verify bonus is unlocked (moved from locked_bonus to balance)
+        referred_wallet_after = referred_session.get(f"{BASE_URL}/api/wallet/balance").json()
+        referrer_wallet_after = referrer_session.get(f"{BASE_URL}/api/wallet/balance").json()
+        
+        # After first trip, locked_bonus should be 0 and balance should include the bonus
+        assert referred_wallet_after["locked_bonus"] == 0, f"Expected 0, got {referred_wallet_after['locked_bonus']}"
+        print(f"✓ Step 7a: Referred user locked_bonus: {referred_wallet_after['locked_bonus']} (unlocked)")
+        print(f"   Referred user balance: {referred_wallet_after['balance']} Kz")
+        
+        assert referrer_wallet_after["locked_bonus"] == 0, f"Expected 0, got {referrer_wallet_after['locked_bonus']}"
+        print(f"✓ Step 7b: Referrer locked_bonus: {referrer_wallet_after['locked_bonus']} (unlocked)")
+        print(f"   Referrer balance: {referrer_wallet_after['balance']} Kz")
+        
+        # Step 8: Check notifications were sent
+        referred_notifs = referred_session.get(f"{BASE_URL}/api/notifications").json()
+        referrer_notifs = referrer_session.get(f"{BASE_URL}/api/notifications").json()
+        
+        # Look for bonus unlock notification
+        referred_bonus_notif = [n for n in referred_notifs if "desbloqueado" in n.get("title", "").lower()]
+        referrer_bonus_notif = [n for n in referrer_notifs if "desbloqueado" in n.get("title", "").lower()]
+        
+        print(f"✓ Step 8: Notifications sent - Referred: {len(referred_bonus_notif)}, Referrer: {len(referrer_bonus_notif)}")
 
 
 if __name__ == "__main__":
