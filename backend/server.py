@@ -96,6 +96,17 @@ class TripBooking(BaseModel):
     operator: str
     estimated_price: float
 
+class TripBookRequest(BaseModel):
+    """Combined model for trip booking - includes trip details and booking info"""
+    origin_lat: float
+    origin_lng: float
+    destination_lat: float
+    destination_lng: float
+    origin_address: str
+    destination_address: str
+    operator: str
+    estimated_price: float
+
 class TripResponse(BaseModel):
     model_config = ConfigDict(extra="ignore")
     trip_id: str
@@ -449,11 +460,11 @@ async def compare_taxi_prices(trip: TripRequest, request: Request):
     return options
 
 @trips_router.post("/book")
-async def book_trip(trip: TripRequest, booking: TripBooking, request: Request):
+async def book_trip(book_request: TripBookRequest, request: Request):
     """Book a trip and freeze wallet balance"""
     user = await get_current_user(request)
     
-    if booking.operator not in TAXI_OPERATORS:
+    if book_request.operator not in TAXI_OPERATORS:
         raise HTTPException(status_code=400, detail="Operadora inválida")
     
     # Check wallet balance
@@ -462,11 +473,11 @@ async def book_trip(trip: TripRequest, booking: TripBooking, request: Request):
         raise HTTPException(status_code=404, detail="Carteira não encontrada")
     
     available_balance = wallet["balance"] - wallet["frozen_balance"]
-    if available_balance < booking.estimated_price:
+    if available_balance < book_request.estimated_price:
         raise HTTPException(status_code=400, detail="Saldo insuficiente na carteira PMC")
     
     # Freeze balance
-    new_frozen = wallet["frozen_balance"] + booking.estimated_price
+    new_frozen = wallet["frozen_balance"] + book_request.estimated_price
     await db.wallets.update_one(
         {"user_id": user["user_id"]},
         {"$set": {"frozen_balance": new_frozen, "updated_at": datetime.now(timezone.utc)}}
@@ -477,14 +488,14 @@ async def book_trip(trip: TripRequest, booking: TripBooking, request: Request):
     trip_doc = {
         "trip_id": trip_id,
         "user_id": user["user_id"],
-        "operator": booking.operator,
-        "origin_lat": trip.origin_lat,
-        "origin_lng": trip.origin_lng,
-        "destination_lat": trip.destination_lat,
-        "destination_lng": trip.destination_lng,
-        "origin_address": trip.origin_address,
-        "destination_address": trip.destination_address,
-        "estimated_price": booking.estimated_price,
+        "operator": book_request.operator,
+        "origin_lat": book_request.origin_lat,
+        "origin_lng": book_request.origin_lng,
+        "destination_lat": book_request.destination_lat,
+        "destination_lng": book_request.destination_lng,
+        "origin_address": book_request.origin_address,
+        "destination_address": book_request.destination_address,
+        "estimated_price": book_request.estimated_price,
         "final_price": None,
         "status": "frozen",
         "driver_id": None,
@@ -499,9 +510,9 @@ async def book_trip(trip: TripRequest, booking: TripBooking, request: Request):
         "wallet_id": wallet["wallet_id"],
         "user_id": user["user_id"],
         "trip_id": trip_id,
-        "amount": -booking.estimated_price,
+        "amount": -book_request.estimated_price,
         "type": "freeze",
-        "description": f"Reserva de viagem - {TAXI_OPERATORS[booking.operator]['name']}",
+        "description": f"Reserva de viagem - {TAXI_OPERATORS[book_request.operator]['name']}",
         "status": "completed",
         "created_at": datetime.now(timezone.utc)
     })
