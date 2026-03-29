@@ -57,9 +57,11 @@ const AuthCallback = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#FAFAFA]">
       <div className="text-center">
-        <div className="w-16 h-16 rounded-2xl pmc-gradient flex items-center justify-center mx-auto mb-6 animate-pulse">
-          <span className="text-white font-bold text-2xl">P</span>
-        </div>
+        <img 
+          src="https://customer-assets.emergentagent.com/job_mobility-hub-ao/artifacts/x84nkfdk_image_2dd54583-bc62-4a77-a5d8-051a845fd64e.png" 
+          alt="PMC Logo" 
+          className="h-20 w-auto mx-auto mb-6 animate-pulse"
+        />
         <p className="text-[#475569]">A processar autenticação...</p>
       </div>
     </div>

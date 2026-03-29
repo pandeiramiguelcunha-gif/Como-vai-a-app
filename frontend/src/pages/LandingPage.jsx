@@ -31,11 +31,12 @@ const LandingPage = () => {
         <div className="relative z-10">
           {/* Navigation */}
           <nav className="flex items-center justify-between px-6 py-4 lg:px-12">
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-lg pmc-gradient flex items-center justify-center">
-                <span className="text-white font-bold text-lg">P</span>
-              </div>
-              <span className="text-white font-bold text-xl font-['Cabinet_Grotesk']">PMC</span>
+            <div className="flex items-center gap-3">
+              <img 
+                src="https://customer-assets.emergentagent.com/job_mobility-hub-ao/artifacts/x84nkfdk_image_2dd54583-bc62-4a77-a5d8-051a845fd64e.png" 
+                alt="PMC Logo" 
+                className="h-12 w-auto"
+              />
             </div>
             
             <div className="flex items-center gap-4">
@@ -259,10 +260,11 @@ const LandingPage = () => {
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col md:flex-row justify-between items-center gap-6">
             <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-lg bg-[#00603A] flex items-center justify-center">
-                <span className="text-white font-bold text-lg">P</span>
-              </div>
-              <span className="text-white font-bold text-xl font-['Cabinet_Grotesk']">PMC</span>
+              <img 
+                src="https://customer-assets.emergentagent.com/job_mobility-hub-ao/artifacts/x84nkfdk_image_2dd54583-bc62-4a77-a5d8-051a845fd64e.png" 
+                alt="PMC Logo" 
+                className="h-10 w-auto brightness-0 invert"
+              />
             </div>
             
             <p className="text-[#64748B] text-sm">

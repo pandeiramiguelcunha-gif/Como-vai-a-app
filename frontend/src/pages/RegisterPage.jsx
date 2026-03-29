@@ -98,9 +98,11 @@ const RegisterPage = () => {
         </button>
 
         <div className="flex items-center gap-3 mb-8">
-          <div className="w-12 h-12 rounded-xl pmc-gradient flex items-center justify-center">
-            <span className="text-white font-bold text-xl">P</span>
-          </div>
+          <img 
+            src="https://customer-assets.emergentagent.com/job_mobility-hub-ao/artifacts/x84nkfdk_image_2dd54583-bc62-4a77-a5d8-051a845fd64e.png" 
+            alt="PMC Logo" 
+            className="h-16 w-auto"
+          />
           <div>
             <h1 className="text-2xl font-bold text-[#0F172A] font-['Cabinet_Grotesk']">Criar Conta</h1>
             <p className="text-sm text-[#475569]">Junte-se à PMC Angola</p>

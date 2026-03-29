@@ -105,9 +105,11 @@ const AdminDashboard = () => {
       <header className="bg-white border-b border-[#E2E8F0] px-6 py-4 sticky top-0 z-40">
         <div className="flex items-center justify-between max-w-7xl mx-auto">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl pmc-gradient flex items-center justify-center">
-              <span className="text-white font-bold">P</span>
-            </div>
+            <img 
+              src="https://customer-assets.emergentagent.com/job_mobility-hub-ao/artifacts/x84nkfdk_image_2dd54583-bc62-4a77-a5d8-051a845fd64e.png" 
+              alt="PMC Logo" 
+              className="h-10 w-auto"
+            />
             <div>
               <p className="text-sm text-[#475569]">Painel de Gestão</p>
               <p className="font-semibold text-[#0F172A]">PMC Angola</p>
