@@ -10,75 +10,33 @@ Criar uma plataforma centralizadora de mobilidade para Angola que funcione como 
 - **Auth**: JWT + Google OAuth (Emergent Managed)
 
 ## Modo Beta
-O app está restrito à frota própria **PMC Frota**. Operadoras externas (Yango, Heetch, T'leva, UGO) estão ocultas até integração real.
+App restrito à frota própria **PMC Frota**. Operadoras externas ocultas até integração real.
 
-## Funcionalidades Implementadas
+## Status: PRONTO PARA BETA LAUNCH
 
-### Autenticação (DONE)
-- Registo com email/password (passageiro, motorista)
-- **Foto obrigatória no registo** (segurança mútua passageiro/motorista)
-- Login JWT com cookies httpOnly
-- Google OAuth via Emergent Auth
-- Admin seed automático no startup
+### Todas as Funcionalidades Implementadas e Testadas:
 
-### Dashboard Cliente (DONE)
-- Carteira PMC com saldo, congelamentos e **bónus pendente**
-- Carregamento via Unitel Money / Multicaixa Express (MOCK)
-- Comparação de preços PMC Frota
-- Reserva de viagem com congelamento de saldo
-- Histórico de viagens e transações
-- Avaliação de viagens (1-5 estrelas)
-- Sistema de Promo Codes e Referral integrado
-- Perfil do utilizador editável
-- Notificações
+1. **Autenticação** - JWT + Google OAuth, foto obrigatória no registo
+2. **Dashboard Cliente** - Carteira, reserva de viagem, histórico, avaliações, promo/referral, perfil, notificações
+3. **Dashboard Motorista** - Toggle online/offline, aceitação/conclusão de viagens, ganhos, carteira
+4. **Dashboard Admin** - Estatísticas, comissões, transações, lista de motoristas, promos
+5. **Páginas Legais** - Termos de Serviço, Política de Privacidade
+6. **Sistema Referral** - 250 Kz bloqueado até 1ª viagem, desbloqueio automático
+7. **Upload de Foto** - Obrigatório para segurança mútua
 
-### Dashboard Motorista (DONE)
-- Toggle online/offline
-- Viagens pendentes com aceitação
-- Conclusão de viagens com ganhos
-- Histórico de viagens
-- Resumo de ganhos (hoje e total)
-- Saldo da carteira com **bónus pendente**
+### APIs MOCK (a substituir por reais):
+- Pagamentos (Unitel Money, Multicaixa Express)
+- Preços de operadoras de táxi
+- Reservas de viagem
 
-### Dashboard Admin (DONE)
-- Estatísticas gerais (utilizadores, carteiras, viagens, receita)
-- Taxa de comissão editável
-- Lista de transações com exportação CSV
-- Lista de motoristas
-- Gestão de códigos promocionais
+### Restrição: NÃO implementar cancelamento de viagem
 
-### Páginas Legais (DONE)
-- Termos de Serviço (/terms)
-- Política de Privacidade (/privacy)
+## Backlog Pós-Beta:
+- **P1**: APIs de pagamento reais (AppyPay/Gpayment)
+- **P1**: APIs reais de operadoras (Yango, Heetch, T'leva, UGO)
+- **P2**: Google Maps API para produção
 
-### Sistema Referral com Bónus Bloqueado (DONE)
-- Tanto passageiros como motoristas podem referir
-- Bónus de **250 Kz** para cada (referenciador + referido)
-- Bónus aparece na carteira como **bloqueado/pendente** no momento da inscrição
-- Bónus é **desbloqueado quando o referido completa a 1ª viagem**
-- Notificação enviada a ambos quando o bónus é desbloqueado
-
-### Sistema de Foto no Registo (DONE)
-- Upload de foto obrigatório para passageiros e motoristas
-- Validação de tipo de ficheiro e tamanho (máx. 5MB)
-- Fotos armazenadas em /app/backend/uploads/
-- Servidas via /api/uploads/{filename}
-
-## APIs MOCK
-- Pagamentos (Unitel Money, Multicaixa Express) - simulados
-- Preços de operadoras de táxi - simulados
-- Reservas de viagem - simuladas com congelamento real de saldo
-
-## Restrições
-- **NÃO** implementar cancelamento de viagem (pedido explícito do utilizador)
-
-## Backlog (Priorizado)
-- **P1**: Substituir gateways de pagamento mock por APIs reais (AppyPay/Gpayment)
-- **P1**: Integrar APIs reais de operadoras (Yango, Heetch, T'leva, UGO)
-- **P2**: Configurar chave Google Maps para produção
-- **P2**: Mostrar foto do motorista ao passageiro durante a viagem e vice-versa
-
-## Credenciais de Teste
+## Credenciais
 - Admin: admin@pmc.ao / admin123
 - Motorista: motorista@pmc.ao / motorista123
-- Passageiro: registar via /register com foto
+- Passageiro: registar via /register
