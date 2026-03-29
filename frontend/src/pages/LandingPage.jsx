@@ -15,12 +15,11 @@ const LandingPage = () => {
   }
 
   const operators = [
-    { name: "Yango", color: "#FF5C00" },
-    { name: "Heetch", color: "#7B2CBF" },
-    { name: "T'leva", color: "#00A86B" },
-    { name: "UGO", color: "#1E40AF" },
     { name: "PMC Frota", color: "#2563EB" }
   ];
+
+  // Future operators (coming soon)
+  const futureOperators = ["Yango", "Heetch", "T'leva", "UGO"];
 
   return (
     <div className="min-h-screen bg-[#FAFAFA]">
@@ -68,14 +67,17 @@ const LandingPage = () => {
 
           {/* Hero Content */}
           <div className="px-6 py-20 lg:px-12 lg:py-32 max-w-4xl">
-            <p className="text-xs uppercase tracking-[0.2em] font-semibold text-[#F37021] mb-4">CENTRAL DE TÁXI DE ANGOLA</p>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F37021]/20 text-[#F37021] text-xs font-semibold mb-4">
+              <span className="w-2 h-2 rounded-full bg-[#F37021] animate-pulse"></span>
+              BETA - LUANDA
+            </div>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6 font-['Cabinet_Grotesk'] tracking-tight leading-tight">
-              Todos os táxis<br />
-              de Angola em<br />
-              <span className="text-[#F37021]">um só local.</span>
+              A sua frota de<br />
+              táxi em Luanda.<br />
+              <span className="text-[#F37021]">Sem trocos.</span>
             </h1>
             <p className="text-lg text-white/80 mb-8 max-w-xl">
-              Compare preços de Yango, Heetch, T'leva, UGO e PMC Frota. Pague sem trocos com a sua Carteira PMC em Kwanzas.
+              Peça o seu táxi PMC Frota e pague directamente da Carteira PMC. Sem dinheiro físico, sem preocupações.
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4">
@@ -102,8 +104,8 @@ const LandingPage = () => {
             {/* Stats */}
             <div className="mt-12 flex gap-8 flex-wrap">
               <div>
-                <p className="text-3xl font-bold text-white font-['Cabinet_Grotesk']">5</p>
-                <p className="text-white/60 text-sm">Operadoras</p>
+                <p className="text-3xl font-bold text-white font-['Cabinet_Grotesk']">24/7</p>
+                <p className="text-white/60 text-sm">Disponível</p>
               </div>
               <div>
                 <p className="text-3xl font-bold text-white font-['Cabinet_Grotesk']">0 Kz</p>
@@ -115,15 +117,26 @@ const LandingPage = () => {
               </div>
             </div>
 
-            {/* Operators */}
-            <div className="mt-8 flex items-center gap-3 flex-wrap">
-              {operators.map((op) => (
-                <div 
-                  key={op.name}
-                  className="px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/20"
-                >
-                  <span className="text-white text-sm font-medium">{op.name}</span>
+            {/* PMC Frota Badge */}
+            <div className="mt-8">
+              <div className="inline-flex items-center gap-3 px-5 py-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20">
+                <div className="w-10 h-10 rounded-lg bg-[#2563EB] flex items-center justify-center">
+                  <Car className="w-5 h-5 text-white" />
                 </div>
+                <div>
+                  <span className="text-white font-bold">PMC Frota</span>
+                  <p className="text-white/60 text-xs">Frota oficial em Luanda</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Coming Soon */}
+            <div className="mt-6 flex items-center gap-2 text-white/50 text-sm">
+              <span>Em breve:</span>
+              {futureOperators.map((op, i) => (
+                <span key={op} className="px-2 py-1 rounded bg-white/5 text-xs">
+                  {op}
+                </span>
               ))}
             </div>
           </div>
@@ -158,10 +171,10 @@ const LandingPage = () => {
                 <MapPin className="w-7 h-7 text-[#F37021]" />
               </div>
               <h3 className="text-xl font-bold text-[#0F172A] mb-3 font-['Cabinet_Grotesk']">
-                2. Compare Preços
+                2. Peça o Táxi
               </h3>
               <p className="text-[#475569]">
-                Insira o seu destino e veja os preços de Yango, Heetch, T'leva, UGO e PMC Frota lado a lado.
+                Insira o destino e peça o seu táxi PMC Frota. Motoristas verificados e veículos seguros.
               </p>
             </div>
 

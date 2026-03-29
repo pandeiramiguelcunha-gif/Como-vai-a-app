@@ -16,12 +16,14 @@ import RatingModal from "@/components/RatingModal";
 import NotificationsSheet from "@/components/NotificationsSheet";
 
 const OPERATOR_COLORS = {
-  yango: { bg: "#FF5C00", name: "Yango" },
-  heetch: { bg: "#7B2CBF", name: "Heetch" },
-  tleva: { bg: "#00A86B", name: "T'leva" },
-  ugo: { bg: "#1E40AF", name: "UGO" },
   pmc_frota: { bg: "#2563EB", name: "PMC Frota" }
 };
+
+// Future operators (coming soon)
+// yango: { bg: "#FF5C00", name: "Yango" },
+// heetch: { bg: "#7B2CBF", name: "Heetch" },
+// tleva: { bg: "#00A86B", name: "T'leva" },
+// ugo: { bg: "#1E40AF", name: "UGO" },
 
 const ClientDashboard = () => {
   const navigate = useNavigate();
@@ -443,12 +445,12 @@ const ClientDashboard = () => {
                 {comparing ? (
                   <>
                     <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                    A comparar preços...
+                    A calcular preço...
                   </>
                 ) : (
                   <>
                     <Car className="w-5 h-5 mr-2" />
-                    Comparar Preços
+                    Pedir PMC Frota
                   </>
                 )}
               </Button>
@@ -458,7 +460,7 @@ const ClientDashboard = () => {
             {taxiOptions.length > 0 && (
               <div className="mb-6">
                 <h3 className="text-lg font-bold text-[#0F172A] font-['Cabinet_Grotesk'] mb-4">
-                  Opções disponíveis
+                  PMC Frota disponível
                 </h3>
                 
                 <div className="space-y-3">
@@ -474,11 +476,6 @@ const ClientDashboard = () => {
                       } ${!option.available ? "opacity-50 cursor-not-allowed" : ""}`}
                       data-testid={`taxi-option-${option.operator}`}
                     >
-                      {index === 0 && (
-                        <span className="absolute -top-2 left-4 px-2 py-0.5 bg-[#16A34A] text-white text-xs font-bold rounded">
-                          MELHOR PREÇO
-                        </span>
-                      )}
                       <div className="flex items-center gap-4">
                         <div 
                           className="w-12 h-12 rounded-xl flex items-center justify-center text-white text-xs font-bold"

@@ -613,14 +613,16 @@ async def get_transactions(request: Request):
 
 # ============ TRIPS ENDPOINTS ============
 
-# MOCK Taxi Operators with Luanda pricing
+# MOCK Taxi Operators - Beta: Only PMC Frota
 TAXI_OPERATORS = {
-    "yango": {"name": "Yango", "base_price": 500, "per_km": 150, "min_time": 3, "max_time": 8},
-    "heetch": {"name": "Heetch", "base_price": 450, "per_km": 140, "min_time": 4, "max_time": 10},
-    "tleva": {"name": "T'leva", "base_price": 400, "per_km": 130, "min_time": 5, "max_time": 12},
-    "ugo": {"name": "UGO", "base_price": 550, "per_km": 160, "min_time": 2, "max_time": 7},
-    "pmc_frota": {"name": "PMC Frota", "base_price": 380, "per_km": 120, "min_time": 4, "max_time": 9}
+    "pmc_frota": {"name": "PMC Frota", "base_price": 380, "per_km": 120, "min_time": 3, "max_time": 8}
 }
+
+# Future operators (disabled for beta)
+# "yango": {"name": "Yango", "base_price": 500, "per_km": 150, "min_time": 3, "max_time": 8},
+# "heetch": {"name": "Heetch", "base_price": 450, "per_km": 140, "min_time": 4, "max_time": 10},
+# "tleva": {"name": "T'leva", "base_price": 400, "per_km": 130, "min_time": 5, "max_time": 12},
+# "ugo": {"name": "UGO", "base_price": 550, "per_km": 160, "min_time": 2, "max_time": 7},
 
 def calculate_distance(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     """Simple distance calculation (in km) - MOCK"""
