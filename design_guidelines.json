@@ -1,0 +1,83 @@
+{
+  "theme": "Light",
+  "archetype": "Archetype 4 (Swiss & High-Contrast) mixed with Archetype 1 (Organic & Earthy) for Fintech Trust",
+  "typography": {
+    "headings_font": "Cabinet Grotesk",
+    "body_font": "Manrope",
+    "rules": [
+      "Headings (Size > 32px) MUST use tracking-tight letter spacing.",
+      "Overlines/Labels MUST be Uppercase + Tiny + Wide Spacing (tracking-[0.2em]).",
+      "Line Height: Tight (leading-none) for headers, Loose (leading-relaxed) for body.",
+      "BANNED: Inter, Roboto, Open Sans, Lato for Headings."
+    ]
+  },
+  "color_palette": {
+    "background": "#FAFAFA",
+    "surface": "#FFFFFF",
+    "text_primary": "#0F172A",
+    "text_secondary": "#475569",
+    "brand_primary": "#00603A",
+    "brand_secondary": "#F37021",
+    "border": "#E2E8F0",
+    "success": "#16A34A",
+    "error": "#E11D48",
+    "rules": [
+      "Never use pure black (#000000) or grey. Base text is Slate 900.",
+      "Primary Brand (#00603A) signifies Trust, Money, and Multicaixa Express.",
+      "Secondary Brand (#F37021) signifies Energy, Speed, and Unitel Money.",
+      "Maintain a 'Tinted Grey' rule. Contrast text must exceed WCAG AA."
+    ]
+  },
+  "layout_spacing": {
+    "spacing_scale": "p-1, p-2, p-4, p-6, p-8, p-12, p-16",
+    "generous_spacing": "Use 2-3x more spacing. Containers with borders MUST have generous internal padding (p-6/p-8).",
+    "border_radius": "Max 8px (rounded-lg) for a crisp, technical, fintech look.",
+    "grids": {
+      "mobile_app": "Grid-cols-1, bento style layouts for ride options. Large tap targets for ease in transit.",
+      "admin_dashboard": "Strict Control Room Grid (grid-cols-1 md:grid-cols-3 lg:grid-cols-4). Tight gaps (gap-4 or gap-6)."
+    }
+  },
+  "surface_strategies": {
+    "headers_navs": "Crystal Glassmorphism: backdrop-blur-xl bg-white/70, with 1px border-white/40 inner stroke. Shadow-sm.",
+    "dashboard_cards": "Grid Borders: Flat solid background (bg-white) with 1px border (border-slate-200).",
+    "hover_states": "Cards lift slightly (-translate-y-1) with increased shadow-lg and darker border.",
+    "active_states": "Use 'Tracing Beam' effect or vibrant brand border for the selected taxi operator."
+  },
+  "components": {
+    "buttons": "High contrast. Use Brand Primary for primary CTA, text-white. Left-align text relative to containers when in forms.",
+    "inputs": "Shadcn-based, heavily customized to have 8px border-radius, clean 1px borders, subtle focus rings.",
+    "tabs": "Override Shadcn h-9 fixed height. Use h-auto, flat and crisp."
+  },
+  "icons": "lucide-react",
+  "media": {
+    "images": {
+      "city_background": {
+        "url": "https://images.pexels.com/photos/16337695/pexels-photo-16337695.jpeg",
+        "description": "Luanda city view from above, ideal for login page or admin dashboard header background.",
+        "category": "background"
+      },
+      "driver_profile": {
+        "url": "https://images.pexels.com/photos/31101760/pexels-photo-31101760.png",
+        "description": "African taxi driver, useful for driver onboarding or driver profile placeholder.",
+        "category": "profile"
+      },
+      "digital_payment": {
+        "url": "https://images.pexels.com/photos/6214369/pexels-photo-6214369.jpeg",
+        "description": "Minimalist digital payment screen for wallet onboarding or empty states.",
+        "category": "illustration"
+      }
+    }
+  },
+  "accessibility_motion": {
+    "animations": "Subtle micro-interactions. transition-transform 0.2s ease, opacity 0.2s ease.",
+    "testing": "All interactive and key informational elements MUST include a data-testid attribute (e.g. data-testid='wallet-topup-btn')."
+  },
+  "instructions_to_main_agent": [
+    "Build the 3 main views: Client App (Ride comparison & PMC Wallet), Driver Panel (Active status & Earnings), Admin Dashboard (Cashflow & Analytics).",
+    "Use pure HTML+Tailwind for complex mobile bento layouts (e.g. comparing Yango, Heetch, T'leva, UGO, PMC Frota).",
+    "Integrate Shadcn UI for standard forms, tables, and dialogs.",
+    "Do NOT use 'Inter' for headings. Inject Cabinet Grotesk into index.html via Fontshare or Google Fonts.",
+    "All monetary values MUST use 'Kz' (Kwanzas) and local terms (Unitel Money, Multicaixa Express).",
+    "Implement real-time/instant wallet balance update visual cues."
+  ]
+}
