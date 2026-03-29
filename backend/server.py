@@ -804,7 +804,7 @@ async def update_driver_status(status: DriverStatusUpdate, request: Request):
 
 @driver_router.get("/pending-trips")
 async def get_pending_trips(request: Request):
-    user = await require_role(request, ["driver"])
+    await require_role(request, ["driver"])
     trips = await db.trips.find(
         {"status": "frozen", "operator": "pmc_frota"},
         {"_id": 0}
