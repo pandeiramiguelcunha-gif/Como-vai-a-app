@@ -9,11 +9,12 @@ import { toast } from "sonner";
 import { 
   Wallet, MapPin, Navigation, Clock, Plus, History, 
   LogOut, Car, ChevronRight, Loader2, RefreshCw, CheckCircle2, 
-  ArrowUpRight, ArrowDownLeft, User, Bell, Star
+  ArrowUpRight, ArrowDownLeft, User, Bell, Star, Gift
 } from "lucide-react";
 import ProfileModal from "@/components/ProfileModal";
 import RatingModal from "@/components/RatingModal";
 import NotificationsSheet from "@/components/NotificationsSheet";
+import PromoReferralModal from "@/components/PromoReferralModal";
 
 const OPERATOR_COLORS = {
   pmc_frota: { bg: "#2563EB", name: "PMC Frota" }
@@ -54,6 +55,7 @@ const ClientDashboard = () => {
   const [profileOpen, setProfileOpen] = useState(false);
   const [ratingOpen, setRatingOpen] = useState(false);
   const [tripToRate, setTripToRate] = useState(null);
+  const [promoOpen, setPromoOpen] = useState(false);
 
   // Active tab
   const [activeTab, setActiveTab] = useState("travel"); // travel, wallet, history
@@ -676,6 +678,14 @@ const ClientDashboard = () => {
             <span className="text-xs">Histórico</span>
           </button>
           <button 
+            onClick={() => setPromoOpen(true)}
+            className="flex flex-col items-center gap-1 text-[#94A3B8]"
+            data-testid="nav-promo"
+          >
+            <Gift className="w-6 h-6" />
+            <span className="text-xs">Promo</span>
+          </button>
+          <button 
             onClick={() => setProfileOpen(true)}
             className="flex flex-col items-center gap-1 text-[#94A3B8]"
             data-testid="nav-profile"
@@ -693,6 +703,11 @@ const ClientDashboard = () => {
         onClose={() => setRatingOpen(false)} 
         trip={tripToRate}
         onRated={fetchData}
+      />
+      <PromoReferralModal
+        isOpen={promoOpen}
+        onClose={() => setPromoOpen(false)}
+        onSuccess={fetchData}
       />
     </div>
   );

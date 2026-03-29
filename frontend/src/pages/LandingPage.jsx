@@ -338,9 +338,9 @@ const LandingPage = () => {
             </p>
             
             <div className="flex gap-6">
-              <a href="#" className="text-[#64748B] hover:text-white text-sm">Termos</a>
-              <a href="#" className="text-[#64748B] hover:text-white text-sm">Privacidade</a>
-              <a href="#" className="text-[#64748B] hover:text-white text-sm">Contacto</a>
+              <button onClick={() => navigate("/terms")} className="text-[#64748B] hover:text-white text-sm">Termos</button>
+              <button onClick={() => navigate("/privacy")} className="text-[#64748B] hover:text-white text-sm">Privacidade</button>
+              <a href="mailto:suporte@pmc.ao" className="text-[#64748B] hover:text-white text-sm">Contacto</a>
             </div>
           </div>
         </div>

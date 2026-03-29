@@ -990,8 +990,222 @@ async def update_commission_rate(data: AdminCommissionUpdate, request: Request):
 async def get_commission_rate(request: Request):
     await require_role(request, ["admin"])
     settings = await db.settings.find_one({"key": "commission_rate"}, {"_id": 0})
-    rate = settings["value"] * 100 if settings else 7.0
+    rate = round(settings["value"] * 100, 2) if settings else 7.0
     return {"rate": rate}
+
+@admin_router.get("/users")
+async def get_all_users(request: Request):
+    """Get all users for admin"""
+    await require_role(request, ["admin"])
+    users = await db.users.find({}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    return users
+
+# ============ PROMO CODE ENDPOINTS ============
+
+class PromoCodeCreate(BaseModel):
+    code: str
+    discount_percent: float  # 0-100
+    max_uses: int = 100
+    expires_at: Optional[datetime] = None
+
+@admin_router.post("/promo-codes")
+async def create_promo_code(promo: PromoCodeCreate, request: Request):
+    """Create a promotional code"""
+    await require_role(request, ["admin"])
+    
+    existing = await db.promo_codes.find_one({"code": promo.code.upper()})
+    if existing:
+        raise HTTPException(status_code=400, detail="Código já existe")
+    
+    promo_doc = {
+        "promo_id": f"promo_{uuid.uuid4().hex[:12]}",
+        "code": promo.code.upper(),
+        "discount_percent": promo.discount_percent,
+        "max_uses": promo.max_uses,
+        "used_count": 0,
+        "expires_at": promo.expires_at,
+        "active": True,
+        "created_at": datetime.now(timezone.utc)
+    }
+    await db.promo_codes.insert_one(promo_doc)
+    promo_doc.pop("_id", None)
+    
+    return {"message": "Código promocional criado", "promo": promo_doc}
+
+@admin_router.get("/promo-codes")
+async def get_promo_codes(request: Request):
+    """Get all promo codes"""
+    await require_role(request, ["admin"])
+    promos = await db.promo_codes.find({}, {"_id": 0}).to_list(100)
+    return promos
+
+@api_router.post("/promo-codes/validate")
+async def validate_promo_code(request: Request):
+    """Validate a promo code"""
+    user = await get_current_user(request)
+    body = await request.json()
+    code = body.get("code", "").upper()
+    
+    promo = await db.promo_codes.find_one({"code": code, "active": True}, {"_id": 0})
+    if not promo:
+        raise HTTPException(status_code=404, detail="Código inválido ou expirado")
+    
+    if promo["used_count"] >= promo["max_uses"]:
+        raise HTTPException(status_code=400, detail="Código esgotado")
+    
+    if promo.get("expires_at") and datetime.now(timezone.utc) > promo["expires_at"]:
+        raise HTTPException(status_code=400, detail="Código expirado")
+    
+    # Check if user already used this code
+    used = await db.promo_uses.find_one({"user_id": user["user_id"], "promo_id": promo["promo_id"]})
+    if used:
+        raise HTTPException(status_code=400, detail="Já utilizou este código")
+    
+    return {"valid": True, "discount_percent": promo["discount_percent"]}
+
+@api_router.post("/promo-codes/apply")
+async def apply_promo_code(request: Request):
+    """Apply a promo code to wallet (bonus credit)"""
+    user = await get_current_user(request)
+    body = await request.json()
+    code = body.get("code", "").upper()
+    
+    promo = await db.promo_codes.find_one({"code": code, "active": True})
+    if not promo:
+        raise HTTPException(status_code=404, detail="Código inválido")
+    
+    # Check if already used
+    used = await db.promo_uses.find_one({"user_id": user["user_id"], "promo_id": promo["promo_id"]})
+    if used:
+        raise HTTPException(status_code=400, detail="Já utilizou este código")
+    
+    # Apply bonus (e.g., 10% = 1000 Kz bonus)
+    bonus_amount = promo["discount_percent"] * 100  # Convert to Kz
+    
+    # Update wallet
+    await db.wallets.update_one(
+        {"user_id": user["user_id"]},
+        {"$inc": {"balance": bonus_amount}, "$set": {"updated_at": datetime.now(timezone.utc)}}
+    )
+    
+    # Record use
+    await db.promo_uses.insert_one({
+        "user_id": user["user_id"],
+        "promo_id": promo["promo_id"],
+        "code": code,
+        "bonus_amount": bonus_amount,
+        "created_at": datetime.now(timezone.utc)
+    })
+    
+    # Increment used count
+    await db.promo_codes.update_one(
+        {"promo_id": promo["promo_id"]},
+        {"$inc": {"used_count": 1}}
+    )
+    
+    # Record transaction
+    wallet = await db.wallets.find_one({"user_id": user["user_id"]})
+    await db.transactions.insert_one({
+        "transaction_id": f"txn_{uuid.uuid4().hex[:12]}",
+        "wallet_id": wallet["wallet_id"],
+        "user_id": user["user_id"],
+        "amount": bonus_amount,
+        "type": "promo",
+        "description": f"Código promocional: {code}",
+        "status": "completed",
+        "created_at": datetime.now(timezone.utc)
+    })
+    
+    return {"message": f"Código aplicado! Bónus de {bonus_amount} Kz adicionado", "bonus": bonus_amount}
+
+# ============ REFERRAL SYSTEM ============
+
+@api_router.get("/referral/code")
+async def get_referral_code(request: Request):
+    """Get user's referral code"""
+    user = await get_current_user(request)
+    
+    # Generate or get existing code
+    ref = await db.referrals.find_one({"user_id": user["user_id"]}, {"_id": 0})
+    if not ref:
+        code = f"PMC{user['user_id'][-6:].upper()}"
+        ref = {
+            "user_id": user["user_id"],
+            "code": code,
+            "referral_count": 0,
+            "total_earned": 0,
+            "created_at": datetime.now(timezone.utc)
+        }
+        await db.referrals.insert_one(ref)
+        ref.pop("_id", None)
+    
+    return ref
+
+@api_router.post("/referral/apply")
+async def apply_referral_code(request: Request):
+    """Apply a referral code when signing up"""
+    user = await get_current_user(request)
+    body = await request.json()
+    code = body.get("code", "").upper()
+    
+    # Check if user already used a referral
+    existing = await db.referral_uses.find_one({"referred_user_id": user["user_id"]})
+    if existing:
+        raise HTTPException(status_code=400, detail="Já utilizou um código de referência")
+    
+    # Find referrer
+    referrer = await db.referrals.find_one({"code": code})
+    if not referrer:
+        raise HTTPException(status_code=404, detail="Código de referência inválido")
+    
+    if referrer["user_id"] == user["user_id"]:
+        raise HTTPException(status_code=400, detail="Não pode usar o seu próprio código")
+    
+    REFERRAL_BONUS = 500  # 500 Kz for both
+    
+    # Credit referred user
+    await db.wallets.update_one(
+        {"user_id": user["user_id"]},
+        {"$inc": {"balance": REFERRAL_BONUS}, "$set": {"updated_at": datetime.now(timezone.utc)}}
+    )
+    
+    # Credit referrer
+    await db.wallets.update_one(
+        {"user_id": referrer["user_id"]},
+        {"$inc": {"balance": REFERRAL_BONUS}, "$set": {"updated_at": datetime.now(timezone.utc)}}
+    )
+    
+    # Update referral stats
+    await db.referrals.update_one(
+        {"user_id": referrer["user_id"]},
+        {"$inc": {"referral_count": 1, "total_earned": REFERRAL_BONUS}}
+    )
+    
+    # Record use
+    await db.referral_uses.insert_one({
+        "referrer_user_id": referrer["user_id"],
+        "referred_user_id": user["user_id"],
+        "code": code,
+        "bonus_amount": REFERRAL_BONUS,
+        "created_at": datetime.now(timezone.utc)
+    })
+    
+    # Record transactions
+    for uid in [user["user_id"], referrer["user_id"]]:
+        wallet = await db.wallets.find_one({"user_id": uid})
+        if wallet:
+            await db.transactions.insert_one({
+                "transaction_id": f"txn_{uuid.uuid4().hex[:12]}",
+                "wallet_id": wallet["wallet_id"],
+                "user_id": uid,
+                "amount": REFERRAL_BONUS,
+                "type": "referral",
+                "description": "Bónus de referência PMC",
+                "status": "completed",
+                "created_at": datetime.now(timezone.utc)
+            })
+    
+    return {"message": f"Código aplicado! Bónus de {REFERRAL_BONUS} Kz adicionado", "bonus": REFERRAL_BONUS}
 
 # ============ ROOT ENDPOINT ============
 
