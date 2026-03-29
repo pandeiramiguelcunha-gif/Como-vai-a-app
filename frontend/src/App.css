@@ -1,34 +1,257 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
-}
+/* PMC Super App - Main Styles */
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
-}
-
-.App-header {
-    background-color: #0f0f10;
+/* Layout utilities */
+.app-container {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+}
+
+.main-content {
+    flex: 1;
+    padding-bottom: 80px;
+}
+
+/* Bottom Navigation */
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--pmc-border);
+    padding: 8px 16px 24px;
+    z-index: 50;
+}
+
+/* Wallet Card Styles */
+.wallet-card {
+    background: linear-gradient(135deg, var(--pmc-primary) 0%, #004d2e 100%);
+    border-radius: 16px;
+    padding: 24px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+}
+
+.wallet-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.wallet-balance {
+    font-size: 2.5rem;
+    font-weight: 700;
+    font-family: 'Cabinet Grotesk', sans-serif;
+    letter-spacing: -0.02em;
+}
+
+.wallet-frozen {
+    font-size: 0.875rem;
+    opacity: 0.8;
+}
+
+/* Taxi Option Cards */
+.taxi-option {
+    border: 2px solid var(--pmc-border);
+    border-radius: 12px;
+    padding: 16px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    background: white;
+}
+
+.taxi-option:hover {
+    border-color: var(--pmc-primary);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 96, 58, 0.12);
+}
+
+.taxi-option.selected {
+    border-color: var(--pmc-primary);
+    background: rgba(0, 96, 58, 0.04);
+}
+
+.taxi-option.best-price {
+    border-color: var(--pmc-success);
+}
+
+.taxi-option.best-price::before {
+    content: 'MELHOR PREÇO';
+    position: absolute;
+    top: -10px;
+    left: 16px;
+    background: var(--pmc-success);
+    color: white;
+    font-size: 0.625rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+}
+
+/* Operator logos/colors */
+.operator-badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
     align-items: center;
     justify-content: center;
-    font-size: calc(10px + 2vmin);
+    font-weight: 700;
+    color: white;
+    font-size: 0.75rem;
+}
+
+.operator-badge.yango { background: #FF5C00; }
+.operator-badge.heetch { background: #7B2CBF; }
+.operator-badge.tleva { background: #00A86B; }
+.operator-badge.ugo { background: #1E40AF; }
+.operator-badge.pmc_frota { background: var(--pmc-primary); }
+
+/* Transaction list */
+.transaction-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--pmc-border);
+}
+
+.transaction-item:last-child {
+    border-bottom: none;
+}
+
+.transaction-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.transaction-icon.topup { background: rgba(22, 163, 74, 0.1); color: var(--pmc-success); }
+.transaction-icon.payment { background: rgba(225, 29, 72, 0.1); color: var(--pmc-error); }
+.transaction-icon.freeze { background: rgba(59, 130, 246, 0.1); color: #3B82F6; }
+.transaction-icon.earnings { background: rgba(22, 163, 74, 0.1); color: var(--pmc-success); }
+
+/* Driver Panel */
+.driver-status-card {
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+}
+
+.driver-status-card.online {
+    background: linear-gradient(135deg, var(--pmc-success) 0%, #15803d 100%);
     color: white;
 }
 
-.App-link {
-    color: #61dafb;
+.driver-status-card.offline {
+    background: var(--pmc-surface);
+    border: 1px solid var(--pmc-border);
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
+/* Admin Dashboard */
+.stat-card {
+    background: white;
+    border: 1px solid var(--pmc-border);
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.stat-value {
+    font-size: 1.875rem;
+    font-weight: 700;
+    font-family: 'Cabinet Grotesk', sans-serif;
+    color: var(--pmc-text-primary);
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--pmc-text-secondary);
+    margin-top: 4px;
+}
+
+/* Map placeholder */
+.map-placeholder {
+    background: linear-gradient(135deg, #E2E8F0 0%, #CBD5E1 100%);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--pmc-text-secondary);
+}
+
+/* Loading states */
+.skeleton {
+    background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s ease-in-out infinite;
+    border-radius: 8px;
+}
+
+@keyframes skeleton-loading {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* Toast customization for sonner */
+[data-sonner-toast] {
+    font-family: 'Manrope', sans-serif;
+}
+
+/* Form styles */
+.form-input {
+    border-radius: 8px;
+    border: 1px solid var(--pmc-border);
+    padding: 12px 16px;
+    font-size: 1rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--pmc-primary);
+    box-shadow: 0 0 0 3px rgba(0, 96, 58, 0.1);
+}
+
+/* Auth pages */
+.auth-container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--pmc-background);
+    padding: 24px;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 400px;
+    background: white;
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+}
+
+/* Responsive utilities */
+@media (max-width: 640px) {
+    .wallet-balance {
+        font-size: 2rem;
     }
-    to {
-        transform: rotate(360deg);
+    
+    .stat-value {
+        font-size: 1.5rem;
     }
 }

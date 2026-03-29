@@ -1,74 +1,794 @@
-from fastapi import FastAPI, APIRouter
 from dotenv import load_dotenv
+load_dotenv()
+
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
+from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
-
+import bcrypt
+import jwt
+import secrets
+from datetime import datetime, timezone, timedelta
+from bson import ObjectId
 
 ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
+# JWT Configuration
+JWT_SECRET = os.environ.get("JWT_SECRET", secrets.token_hex(32))
+JWT_ALGORITHM = "HS256"
 
-# Create a router with the /api prefix
+# Create the main app
+app = FastAPI(title="PMC Super App - Mobilidade & Fintech Angola")
+
+# Create routers
 api_router = APIRouter(prefix="/api")
+auth_router = APIRouter(prefix="/auth", tags=["Auth"])
+wallet_router = APIRouter(prefix="/wallet", tags=["Wallet"])
+trips_router = APIRouter(prefix="/trips", tags=["Trips"])
+driver_router = APIRouter(prefix="/driver", tags=["Driver"])
+admin_router = APIRouter(prefix="/admin", tags=["Admin"])
 
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+# ============ MODELS ============
+
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str
+    name: str
+    phone: Optional[str] = None
+    role: str = "passenger"  # passenger, driver, admin
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    user_id: str
+    email: str
+    name: str
+    phone: Optional[str] = None
+    role: str
+    created_at: datetime
+
+class WalletResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    wallet_id: str
+    user_id: str
+    balance: float
+    frozen_balance: float
+    currency: str = "Kz"
+    updated_at: datetime
+
+class TopUpRequest(BaseModel):
+    amount: float
+    payment_method: str  # unitel_money, multicaixa_express
+
+class TripRequest(BaseModel):
+    origin_lat: float
+    origin_lng: float
+    destination_lat: float
+    destination_lng: float
+    origin_address: str
+    destination_address: str
+
+class TaxiOption(BaseModel):
+    operator: str
+    price: float
+    estimated_time: int  # minutes
+    currency: str = "Kz"
+    available: bool = True
+
+class TripBooking(BaseModel):
+    operator: str
+    estimated_price: float
+
+class TripResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    trip_id: str
+    user_id: str
+    operator: str
+    origin_address: str
+    destination_address: str
+    estimated_price: float
+    final_price: Optional[float] = None
+    status: str  # pending, frozen, in_progress, completed, cancelled
+    driver_id: Optional[str] = None
+    created_at: datetime
+    completed_at: Optional[datetime] = None
+
+class TransactionResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    transaction_id: str
+    wallet_id: str
+    amount: float
+    type: str  # topup, freeze, release, payment, refund
+    description: str
+    created_at: datetime
+
+class DriverStatusUpdate(BaseModel):
+    is_online: bool
+    current_lat: Optional[float] = None
+    current_lng: Optional[float] = None
+
+class AdminCommissionUpdate(BaseModel):
+    commission_rate: float  # percentage (e.g., 5.0 for 5%)
+
+# ============ AUTH HELPERS ============
+
+def hash_password(password: str) -> str:
+    salt = bcrypt.gensalt()
+    hashed = bcrypt.hashpw(password.encode("utf-8"), salt)
+    return hashed.decode("utf-8")
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+
+def create_access_token(user_id: str, email: str) -> str:
+    payload = {
+        "sub": user_id,
+        "email": email,
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=60),
+        "type": "access"
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+def create_refresh_token(user_id: str) -> str:
+    payload = {
+        "sub": user_id,
+        "exp": datetime.now(timezone.utc) + timedelta(days=7),
+        "type": "refresh"
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+async def get_current_user(request: Request) -> dict:
+    token = request.cookies.get("access_token")
+    if not token:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            token = auth_header[7:]
+    if not token:
+        raise HTTPException(status_code=401, detail="Não autenticado")
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        if payload.get("type") != "access":
+            raise HTTPException(status_code=401, detail="Token inválido")
+        user = await db.users.find_one({"user_id": payload["sub"]}, {"_id": 0})
+        if not user:
+            raise HTTPException(status_code=401, detail="Utilizador não encontrado")
+        user.pop("password_hash", None)
+        return user
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expirado")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Token inválido")
+
+async def require_role(request: Request, roles: List[str]) -> dict:
+    user = await get_current_user(request)
+    if user["role"] not in roles:
+        raise HTTPException(status_code=403, detail="Acesso negado")
+    return user
+
+# ============ AUTH ENDPOINTS ============
+
+@auth_router.post("/register")
+async def register(user_data: UserCreate, response: Response):
+    email = user_data.email.lower()
+    existing = await db.users.find_one({"email": email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email já registado")
     
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    user_id = f"user_{uuid.uuid4().hex[:12]}"
+    password_hash = hash_password(user_data.password)
+    
+    user_doc = {
+        "user_id": user_id,
+        "email": email,
+        "password_hash": password_hash,
+        "name": user_data.name,
+        "phone": user_data.phone,
+        "role": user_data.role,
+        "created_at": datetime.now(timezone.utc)
+    }
+    await db.users.insert_one(user_doc)
+    
+    # Create wallet for user
+    wallet_doc = {
+        "wallet_id": f"wallet_{uuid.uuid4().hex[:12]}",
+        "user_id": user_id,
+        "balance": 0.0,
+        "frozen_balance": 0.0,
+        "currency": "Kz",
+        "created_at": datetime.now(timezone.utc),
+        "updated_at": datetime.now(timezone.utc)
+    }
+    await db.wallets.insert_one(wallet_doc)
+    
+    access_token = create_access_token(user_id, email)
+    refresh_token = create_refresh_token(user_id)
+    
+    response.set_cookie(key="access_token", value=access_token, httponly=True, secure=False, samesite="lax", max_age=3600, path="/")
+    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=False, samesite="lax", max_age=604800, path="/")
+    
+    user_doc.pop("password_hash")
+    user_doc.pop("_id", None)
+    return {"user": user_doc, "access_token": access_token}
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+@auth_router.post("/login")
+async def login(credentials: UserLogin, response: Response):
+    email = credentials.email.lower()
+    user = await db.users.find_one({"email": email}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=401, detail="Credenciais inválidas")
+    
+    if not verify_password(credentials.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Credenciais inválidas")
+    
+    access_token = create_access_token(user["user_id"], email)
+    refresh_token = create_refresh_token(user["user_id"])
+    
+    response.set_cookie(key="access_token", value=access_token, httponly=True, secure=False, samesite="lax", max_age=3600, path="/")
+    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=False, samesite="lax", max_age=604800, path="/")
+    
+    user.pop("password_hash", None)
+    return {"user": user, "access_token": access_token}
 
-# Add your routes to the router instead of directly to app
+@auth_router.get("/me")
+async def get_me(request: Request):
+    user = await get_current_user(request)
+    return user
+
+@auth_router.post("/logout")
+async def logout(response: Response):
+    response.delete_cookie("access_token", path="/")
+    response.delete_cookie("refresh_token", path="/")
+    return {"message": "Sessão terminada com sucesso"}
+
+@auth_router.post("/session")
+async def process_google_session(request: Request, response: Response):
+    """Process Google OAuth session from Emergent Auth"""
+    import requests
+    
+    body = await request.json()
+    session_id = body.get("session_id")
+    if not session_id:
+        raise HTTPException(status_code=400, detail="session_id em falta")
+    
+    # Fetch session data from Emergent Auth
+    try:
+        auth_response = requests.get(
+            "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+            headers={"X-Session-ID": session_id}
+        )
+        if auth_response.status_code != 200:
+            raise HTTPException(status_code=401, detail="Sessão inválida")
+        
+        session_data = auth_response.json()
+    except Exception as e:
+        logger.error(f"Error fetching session data: {e}")
+        raise HTTPException(status_code=500, detail="Erro ao processar autenticação")
+    
+    email = session_data["email"].lower()
+    
+    # Check if user exists
+    user = await db.users.find_one({"email": email}, {"_id": 0})
+    
+    if not user:
+        # Create new user
+        user_id = f"user_{uuid.uuid4().hex[:12]}"
+        user = {
+            "user_id": user_id,
+            "email": email,
+            "name": session_data.get("name", ""),
+            "picture": session_data.get("picture", ""),
+            "phone": None,
+            "role": "passenger",
+            "auth_provider": "google",
+            "created_at": datetime.now(timezone.utc)
+        }
+        await db.users.insert_one(user)
+        
+        # Create wallet
+        wallet_doc = {
+            "wallet_id": f"wallet_{uuid.uuid4().hex[:12]}",
+            "user_id": user_id,
+            "balance": 0.0,
+            "frozen_balance": 0.0,
+            "currency": "Kz",
+            "created_at": datetime.now(timezone.utc),
+            "updated_at": datetime.now(timezone.utc)
+        }
+        await db.wallets.insert_one(wallet_doc)
+    
+    # Store session
+    await db.user_sessions.insert_one({
+        "user_id": user["user_id"],
+        "session_token": session_data["session_token"],
+        "expires_at": datetime.now(timezone.utc) + timedelta(days=7),
+        "created_at": datetime.now(timezone.utc)
+    })
+    
+    access_token = create_access_token(user["user_id"], email)
+    refresh_token = create_refresh_token(user["user_id"])
+    
+    response.set_cookie(key="access_token", value=access_token, httponly=True, secure=False, samesite="lax", max_age=3600, path="/")
+    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=False, samesite="lax", max_age=604800, path="/")
+    response.set_cookie(key="session_token", value=session_data["session_token"], httponly=True, secure=False, samesite="lax", max_age=604800, path="/")
+    
+    user.pop("password_hash", None)
+    user.pop("_id", None)
+    return {"user": user, "access_token": access_token}
+
+# ============ WALLET ENDPOINTS ============
+
+@wallet_router.get("/balance", response_model=WalletResponse)
+async def get_wallet_balance(request: Request):
+    user = await get_current_user(request)
+    wallet = await db.wallets.find_one({"user_id": user["user_id"]}, {"_id": 0})
+    if not wallet:
+        raise HTTPException(status_code=404, detail="Carteira não encontrada")
+    return wallet
+
+@wallet_router.post("/topup")
+async def topup_wallet(topup: TopUpRequest, request: Request):
+    """MOCK: Simulate wallet top-up via Unitel Money or Multicaixa Express"""
+    user = await get_current_user(request)
+    
+    if topup.amount <= 0:
+        raise HTTPException(status_code=400, detail="Valor inválido")
+    
+    if topup.payment_method not in ["unitel_money", "multicaixa_express"]:
+        raise HTTPException(status_code=400, detail="Método de pagamento inválido")
+    
+    # MOCK: In production, integrate with AppyPay or Gpayment
+    wallet = await db.wallets.find_one({"user_id": user["user_id"]})
+    if not wallet:
+        raise HTTPException(status_code=404, detail="Carteira não encontrada")
+    
+    new_balance = wallet["balance"] + topup.amount
+    
+    await db.wallets.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {"balance": new_balance, "updated_at": datetime.now(timezone.utc)}}
+    )
+    
+    # Record transaction
+    transaction = {
+        "transaction_id": f"txn_{uuid.uuid4().hex[:12]}",
+        "wallet_id": wallet["wallet_id"],
+        "user_id": user["user_id"],
+        "amount": topup.amount,
+        "type": "topup",
+        "payment_method": topup.payment_method,
+        "description": f"Carregamento via {topup.payment_method.replace('_', ' ').title()}",
+        "status": "completed",
+        "created_at": datetime.now(timezone.utc)
+    }
+    await db.transactions.insert_one(transaction)
+    
+    return {
+        "message": "Carregamento efetuado com sucesso",
+        "new_balance": new_balance,
+        "transaction_id": transaction["transaction_id"]
+    }
+
+@wallet_router.get("/transactions", response_model=List[TransactionResponse])
+async def get_transactions(request: Request):
+    user = await get_current_user(request)
+    transactions = await db.transactions.find(
+        {"user_id": user["user_id"]},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    return transactions
+
+# ============ TRIPS ENDPOINTS ============
+
+# MOCK Taxi Operators with Luanda pricing
+TAXI_OPERATORS = {
+    "yango": {"name": "Yango", "base_price": 500, "per_km": 150, "min_time": 3, "max_time": 8},
+    "heetch": {"name": "Heetch", "base_price": 450, "per_km": 140, "min_time": 4, "max_time": 10},
+    "tleva": {"name": "T'leva", "base_price": 400, "per_km": 130, "min_time": 5, "max_time": 12},
+    "ugo": {"name": "UGO", "base_price": 550, "per_km": 160, "min_time": 2, "max_time": 7},
+    "pmc_frota": {"name": "PMC Frota", "base_price": 380, "per_km": 120, "min_time": 4, "max_time": 9}
+}
+
+def calculate_distance(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Simple distance calculation (in km) - MOCK"""
+    import math
+    R = 6371  # Earth's radius in km
+    lat1_rad = math.radians(lat1)
+    lat2_rad = math.radians(lat2)
+    delta_lat = math.radians(lat2 - lat1)
+    delta_lng = math.radians(lng2 - lng1)
+    
+    a = math.sin(delta_lat/2)**2 + math.cos(lat1_rad) * math.cos(lat2_rad) * math.sin(delta_lng/2)**2
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
+    return R * c
+
+@trips_router.post("/compare", response_model=List[TaxiOption])
+async def compare_taxi_prices(trip: TripRequest, request: Request):
+    """Compare prices across all taxi operators - MOCK"""
+    await get_current_user(request)
+    
+    distance = calculate_distance(trip.origin_lat, trip.origin_lng, trip.destination_lat, trip.destination_lng)
+    if distance < 1:
+        distance = 2  # Minimum 2km
+    
+    options = []
+    import random
+    
+    for key, operator in TAXI_OPERATORS.items():
+        price = operator["base_price"] + (distance * operator["per_km"])
+        # Add some randomness to simulate real-time pricing
+        price = round(price * random.uniform(0.95, 1.15), 0)
+        estimated_time = random.randint(operator["min_time"], operator["max_time"])
+        
+        options.append(TaxiOption(
+            operator=key,
+            price=price,
+            estimated_time=estimated_time,
+            currency="Kz",
+            available=random.random() > 0.1  # 90% availability
+        ))
+    
+    # Sort by price
+    options.sort(key=lambda x: x.price)
+    return options
+
+@trips_router.post("/book")
+async def book_trip(trip: TripRequest, booking: TripBooking, request: Request):
+    """Book a trip and freeze wallet balance"""
+    user = await get_current_user(request)
+    
+    if booking.operator not in TAXI_OPERATORS:
+        raise HTTPException(status_code=400, detail="Operadora inválida")
+    
+    # Check wallet balance
+    wallet = await db.wallets.find_one({"user_id": user["user_id"]})
+    if not wallet:
+        raise HTTPException(status_code=404, detail="Carteira não encontrada")
+    
+    available_balance = wallet["balance"] - wallet["frozen_balance"]
+    if available_balance < booking.estimated_price:
+        raise HTTPException(status_code=400, detail="Saldo insuficiente na carteira PMC")
+    
+    # Freeze balance
+    new_frozen = wallet["frozen_balance"] + booking.estimated_price
+    await db.wallets.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {"frozen_balance": new_frozen, "updated_at": datetime.now(timezone.utc)}}
+    )
+    
+    # Create trip
+    trip_id = f"trip_{uuid.uuid4().hex[:12]}"
+    trip_doc = {
+        "trip_id": trip_id,
+        "user_id": user["user_id"],
+        "operator": booking.operator,
+        "origin_lat": trip.origin_lat,
+        "origin_lng": trip.origin_lng,
+        "destination_lat": trip.destination_lat,
+        "destination_lng": trip.destination_lng,
+        "origin_address": trip.origin_address,
+        "destination_address": trip.destination_address,
+        "estimated_price": booking.estimated_price,
+        "final_price": None,
+        "status": "frozen",
+        "driver_id": None,
+        "created_at": datetime.now(timezone.utc),
+        "completed_at": None
+    }
+    await db.trips.insert_one(trip_doc)
+    
+    # Record freeze transaction
+    await db.transactions.insert_one({
+        "transaction_id": f"txn_{uuid.uuid4().hex[:12]}",
+        "wallet_id": wallet["wallet_id"],
+        "user_id": user["user_id"],
+        "trip_id": trip_id,
+        "amount": -booking.estimated_price,
+        "type": "freeze",
+        "description": f"Reserva de viagem - {TAXI_OPERATORS[booking.operator]['name']}",
+        "status": "completed",
+        "created_at": datetime.now(timezone.utc)
+    })
+    
+    trip_doc.pop("_id", None)
+    return {"message": "Viagem reservada com sucesso", "trip": trip_doc}
+
+@trips_router.get("/history", response_model=List[TripResponse])
+async def get_trip_history(request: Request):
+    user = await get_current_user(request)
+    trips = await db.trips.find(
+        {"user_id": user["user_id"]},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    return trips
+
+@trips_router.get("/active")
+async def get_active_trip(request: Request):
+    user = await get_current_user(request)
+    trip = await db.trips.find_one(
+        {"user_id": user["user_id"], "status": {"$in": ["frozen", "in_progress"]}},
+        {"_id": 0}
+    )
+    return trip
+
+# ============ DRIVER ENDPOINTS ============
+
+@driver_router.post("/status")
+async def update_driver_status(status: DriverStatusUpdate, request: Request):
+    user = await require_role(request, ["driver"])
+    
+    await db.users.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {
+            "is_online": status.is_online,
+            "current_lat": status.current_lat,
+            "current_lng": status.current_lng,
+            "last_location_update": datetime.now(timezone.utc)
+        }}
+    )
+    return {"message": "Estado atualizado", "is_online": status.is_online}
+
+@driver_router.get("/pending-trips")
+async def get_pending_trips(request: Request):
+    user = await require_role(request, ["driver"])
+    trips = await db.trips.find(
+        {"status": "frozen", "operator": "pmc_frota"},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(50)
+    return trips
+
+@driver_router.post("/accept/{trip_id}")
+async def accept_trip(trip_id: str, request: Request):
+    user = await require_role(request, ["driver"])
+    
+    trip = await db.trips.find_one({"trip_id": trip_id})
+    if not trip:
+        raise HTTPException(status_code=404, detail="Viagem não encontrada")
+    
+    if trip["status"] != "frozen":
+        raise HTTPException(status_code=400, detail="Viagem não disponível")
+    
+    await db.trips.update_one(
+        {"trip_id": trip_id},
+        {"$set": {"status": "in_progress", "driver_id": user["user_id"]}}
+    )
+    
+    return {"message": "Viagem aceite", "trip_id": trip_id}
+
+@driver_router.post("/complete/{trip_id}")
+async def complete_trip(trip_id: str, request: Request):
+    user = await require_role(request, ["driver"])
+    
+    trip = await db.trips.find_one({"trip_id": trip_id})
+    if not trip:
+        raise HTTPException(status_code=404, detail="Viagem não encontrada")
+    
+    if trip["driver_id"] != user["user_id"]:
+        raise HTTPException(status_code=403, detail="Não autorizado")
+    
+    if trip["status"] != "in_progress":
+        raise HTTPException(status_code=400, detail="Viagem não está em progresso")
+    
+    # Get commission rate from settings
+    settings = await db.settings.find_one({"key": "commission_rate"})
+    commission_rate = settings["value"] if settings else 0.07  # 7% default
+    
+    final_price = trip["estimated_price"]
+    commission = final_price * commission_rate
+    driver_earnings = final_price - commission
+    
+    # Update trip
+    await db.trips.update_one(
+        {"trip_id": trip_id},
+        {"$set": {
+            "status": "completed",
+            "final_price": final_price,
+            "commission": commission,
+            "driver_earnings": driver_earnings,
+            "completed_at": datetime.now(timezone.utc)
+        }}
+    )
+    
+    # Update passenger wallet - release frozen funds
+    passenger_wallet = await db.wallets.find_one({"user_id": trip["user_id"]})
+    new_balance = passenger_wallet["balance"] - final_price
+    new_frozen = passenger_wallet["frozen_balance"] - trip["estimated_price"]
+    
+    await db.wallets.update_one(
+        {"user_id": trip["user_id"]},
+        {"$set": {
+            "balance": new_balance,
+            "frozen_balance": new_frozen,
+            "updated_at": datetime.now(timezone.utc)
+        }}
+    )
+    
+    # Record payment transaction
+    await db.transactions.insert_one({
+        "transaction_id": f"txn_{uuid.uuid4().hex[:12]}",
+        "wallet_id": passenger_wallet["wallet_id"],
+        "user_id": trip["user_id"],
+        "trip_id": trip_id,
+        "amount": -final_price,
+        "type": "payment",
+        "description": f"Pagamento de viagem - {TAXI_OPERATORS.get(trip['operator'], {}).get('name', trip['operator'])}",
+        "status": "completed",
+        "created_at": datetime.now(timezone.utc)
+    })
+    
+    # Credit driver wallet
+    driver_wallet = await db.wallets.find_one({"user_id": user["user_id"]})
+    if driver_wallet:
+        await db.wallets.update_one(
+            {"user_id": user["user_id"]},
+            {"$inc": {"balance": driver_earnings}, "$set": {"updated_at": datetime.now(timezone.utc)}}
+        )
+        
+        await db.transactions.insert_one({
+            "transaction_id": f"txn_{uuid.uuid4().hex[:12]}",
+            "wallet_id": driver_wallet["wallet_id"],
+            "user_id": user["user_id"],
+            "trip_id": trip_id,
+            "amount": driver_earnings,
+            "type": "earnings",
+            "description": f"Ganhos de viagem (comissão: {commission_rate*100:.1f}%)",
+            "status": "completed",
+            "created_at": datetime.now(timezone.utc)
+        })
+    
+    return {
+        "message": "Viagem concluída",
+        "final_price": final_price,
+        "commission": commission,
+        "driver_earnings": driver_earnings
+    }
+
+@driver_router.get("/earnings")
+async def get_driver_earnings(request: Request):
+    user = await require_role(request, ["driver"])
+    
+    # Get completed trips
+    trips = await db.trips.find(
+        {"driver_id": user["user_id"], "status": "completed"},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    total_earnings = sum(t.get("driver_earnings", 0) for t in trips)
+    total_trips = len(trips)
+    
+    # Today's earnings
+    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    today_trips = [t for t in trips if t.get("completed_at") and t["completed_at"] >= today_start]
+    today_earnings = sum(t.get("driver_earnings", 0) for t in today_trips)
+    
+    return {
+        "total_earnings": total_earnings,
+        "total_trips": total_trips,
+        "today_earnings": today_earnings,
+        "today_trips": len(today_trips)
+    }
+
+# ============ ADMIN ENDPOINTS ============
+
+@admin_router.get("/dashboard")
+async def get_admin_dashboard(request: Request):
+    await require_role(request, ["admin"])
+    
+    # Get total users
+    total_users = await db.users.count_documents({})
+    total_drivers = await db.users.count_documents({"role": "driver"})
+    total_passengers = await db.users.count_documents({"role": "passenger"})
+    
+    # Get wallet stats
+    wallets = await db.wallets.find({}, {"_id": 0, "balance": 1, "frozen_balance": 1}).to_list(10000)
+    total_balance = sum(w["balance"] for w in wallets)
+    total_frozen = sum(w["frozen_balance"] for w in wallets)
+    
+    # Get trip stats
+    total_trips = await db.trips.count_documents({})
+    completed_trips = await db.trips.count_documents({"status": "completed"})
+    pending_trips = await db.trips.count_documents({"status": {"$in": ["frozen", "in_progress"]}})
+    
+    # Get revenue
+    completed_trip_docs = await db.trips.find(
+        {"status": "completed"},
+        {"_id": 0, "final_price": 1, "commission": 1}
+    ).to_list(10000)
+    total_revenue = sum(t.get("commission", 0) for t in completed_trip_docs)
+    total_gmv = sum(t.get("final_price", 0) for t in completed_trip_docs)
+    
+    # Operator stats
+    operator_stats = {}
+    all_trips = await db.trips.find({}, {"_id": 0, "operator": 1, "status": 1}).to_list(10000)
+    for trip in all_trips:
+        op = trip["operator"]
+        if op not in operator_stats:
+            operator_stats[op] = {"total": 0, "completed": 0}
+        operator_stats[op]["total"] += 1
+        if trip["status"] == "completed":
+            operator_stats[op]["completed"] += 1
+    
+    return {
+        "users": {
+            "total": total_users,
+            "drivers": total_drivers,
+            "passengers": total_passengers
+        },
+        "wallets": {
+            "total_balance": total_balance,
+            "total_frozen": total_frozen
+        },
+        "trips": {
+            "total": total_trips,
+            "completed": completed_trips,
+            "pending": pending_trips
+        },
+        "revenue": {
+            "total_commission": total_revenue,
+            "total_gmv": total_gmv
+        },
+        "operator_stats": operator_stats
+    }
+
+@admin_router.get("/transactions")
+async def get_all_transactions(request: Request, limit: int = 100):
+    await require_role(request, ["admin"])
+    transactions = await db.transactions.find({}, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    return transactions
+
+@admin_router.put("/commission")
+async def update_commission_rate(data: AdminCommissionUpdate, request: Request):
+    await require_role(request, ["admin"])
+    
+    if data.commission_rate < 0 or data.commission_rate > 50:
+        raise HTTPException(status_code=400, detail="Taxa de comissão inválida (0-50%)")
+    
+    await db.settings.update_one(
+        {"key": "commission_rate"},
+        {"$set": {"value": data.commission_rate / 100, "updated_at": datetime.now(timezone.utc)}},
+        upsert=True
+    )
+    
+    return {"message": "Taxa de comissão atualizada", "rate": data.commission_rate}
+
+@admin_router.get("/commission")
+async def get_commission_rate(request: Request):
+    await require_role(request, ["admin"])
+    settings = await db.settings.find_one({"key": "commission_rate"}, {"_id": 0})
+    rate = settings["value"] * 100 if settings else 7.0
+    return {"rate": rate}
+
+# ============ ROOT ENDPOINT ============
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "PMC Super App API - Mobilidade & Fintech Angola", "version": "1.0.0"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
-
-# Include the router in the main app
+# Include routers
+api_router.include_router(auth_router)
+api_router.include_router(wallet_router)
+api_router.include_router(trips_router)
+api_router.include_router(driver_router)
+api_router.include_router(admin_router)
 app.include_router(api_router)
 
+# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
@@ -77,12 +797,83 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+# Startup event
+@app.on_event("startup")
+async def startup_event():
+    # Create indexes
+    await db.users.create_index("email", unique=True)
+    await db.users.create_index("user_id", unique=True)
+    await db.wallets.create_index("user_id", unique=True)
+    await db.trips.create_index("trip_id", unique=True)
+    await db.transactions.create_index("transaction_id", unique=True)
+    
+    # Seed admin user
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@pmc.ao")
+    admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
+    
+    existing_admin = await db.users.find_one({"email": admin_email})
+    if not existing_admin:
+        admin_id = f"user_{uuid.uuid4().hex[:12]}"
+        await db.users.insert_one({
+            "user_id": admin_id,
+            "email": admin_email,
+            "password_hash": hash_password(admin_password),
+            "name": "Administrador PMC",
+            "phone": None,
+            "role": "admin",
+            "created_at": datetime.now(timezone.utc)
+        })
+        
+        # Create admin wallet
+        await db.wallets.insert_one({
+            "wallet_id": f"wallet_{uuid.uuid4().hex[:12]}",
+            "user_id": admin_id,
+            "balance": 0.0,
+            "frozen_balance": 0.0,
+            "currency": "Kz",
+            "created_at": datetime.now(timezone.utc),
+            "updated_at": datetime.now(timezone.utc)
+        })
+        logger.info(f"Admin user created: {admin_email}")
+    
+    # Seed test driver
+    driver_email = "motorista@pmc.ao"
+    existing_driver = await db.users.find_one({"email": driver_email})
+    if not existing_driver:
+        driver_id = f"user_{uuid.uuid4().hex[:12]}"
+        await db.users.insert_one({
+            "user_id": driver_id,
+            "email": driver_email,
+            "password_hash": hash_password("motorista123"),
+            "name": "Motorista Teste",
+            "phone": "+244923456789",
+            "role": "driver",
+            "is_online": False,
+            "created_at": datetime.now(timezone.utc)
+        })
+        
+        await db.wallets.insert_one({
+            "wallet_id": f"wallet_{uuid.uuid4().hex[:12]}",
+            "user_id": driver_id,
+            "balance": 0.0,
+            "frozen_balance": 0.0,
+            "currency": "Kz",
+            "created_at": datetime.now(timezone.utc),
+            "updated_at": datetime.now(timezone.utc)
+        })
+        logger.info(f"Test driver created: {driver_email}")
+    
+    # Set default commission rate
+    existing_rate = await db.settings.find_one({"key": "commission_rate"})
+    if not existing_rate:
+        await db.settings.insert_one({
+            "key": "commission_rate",
+            "value": 0.07,  # 7% default
+            "created_at": datetime.now(timezone.utc),
+            "updated_at": datetime.now(timezone.utc)
+        })
+    
+    logger.info("PMC Super App started successfully!")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

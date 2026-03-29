@@ -1,0 +1,137 @@
+{
+  "summary": {
+    "total_tests": 21,
+    "passed": 19,
+    "failed": 2,
+    "success_rate": 90.5
+  },
+  "test_results": [
+    {
+      "test": "API Health Check",
+      "success": true,
+      "details": "Status: 200 - PMC Super App API - Mobilidade & Fintech Angola",
+      "timestamp": "2026-03-29T15:12:11.222755"
+    },
+    {
+      "test": "Admin Login",
+      "success": true,
+      "details": "Role: admin, Name: Administrador PMC",
+      "timestamp": "2026-03-29T15:12:11.513588"
+    },
+    {
+      "test": "Driver Login",
+      "success": true,
+      "details": "Role: driver, Name: Motorista Teste",
+      "timestamp": "2026-03-29T15:12:11.781784"
+    },
+    {
+      "test": "Passenger Registration",
+      "success": true,
+      "details": "Role: passenger, Email: test_passenger_151211@pmc.ao",
+      "timestamp": "2026-03-29T15:12:12.053811"
+    },
+    {
+      "test": "Admin - Auth Me",
+      "success": false,
+      "details": "Role: passenger, Expected: admin",
+      "timestamp": "2026-03-29T15:12:12.101255"
+    },
+    {
+      "test": "Driver Login",
+      "success": true,
+      "details": "Role: driver, Name: Motorista Teste",
+      "timestamp": "2026-03-29T15:12:12.373634"
+    },
+    {
+      "test": "Driver - Auth Me",
+      "success": true,
+      "details": "Role: driver, Expected: driver",
+      "timestamp": "2026-03-29T15:12:12.439212"
+    },
+    {
+      "test": "Passenger Registration",
+      "success": true,
+      "details": "Role: passenger, Email: test_passenger_151212@pmc.ao",
+      "timestamp": "2026-03-29T15:12:12.711204"
+    },
+    {
+      "test": "Passenger - Auth Me",
+      "success": true,
+      "details": "Role: passenger, Expected: passenger",
+      "timestamp": "2026-03-29T15:12:12.757465"
+    },
+    {
+      "test": "Passenger - Wallet Balance",
+      "success": true,
+      "details": "Balance: 0.0 Kz, Frozen: 0.0 Kz",
+      "timestamp": "2026-03-29T15:12:12.804475"
+    },
+    {
+      "test": "Passenger - Wallet Top-up",
+      "success": true,
+      "details": "New Balance: 5000.0 Kz, TxnID: txn_8358...",
+      "timestamp": "2026-03-29T15:12:12.850144"
+    },
+    {
+      "test": "Taxi Price Comparison",
+      "success": true,
+      "details": "Operators: 5, Price range: 732.0-972.0 Kz",
+      "timestamp": "2026-03-29T15:12:12.900897"
+    },
+    {
+      "test": "Trip Booking",
+      "success": false,
+      "details": "Status: 422, Error: {\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"trip\"],\"msg\":\"Field required\",\"input\":null,\"url\":\"https://errors.pydantic.dev/2.12/v/missing\"},{\"type\":\"missing\",\"loc\":[\"body\",\"booking\"],\"msg\":\"Field required\",\"input\":null,\"url\":\"https://errors.pydantic.dev/2.12/v/missing\"}]}",
+      "timestamp": "2026-03-29T15:12:12.945308"
+    },
+    {
+      "test": "Driver Login",
+      "success": true,
+      "details": "Role: driver, Name: Motorista Teste",
+      "timestamp": "2026-03-29T15:12:13.219468"
+    },
+    {
+      "test": "Driver - Wallet Balance",
+      "success": true,
+      "details": "Balance: 0.0 Kz, Frozen: 0.0 Kz",
+      "timestamp": "2026-03-29T15:12:13.276815"
+    },
+    {
+      "test": "Driver Status Toggle",
+      "success": true,
+      "details": "Status: Estado atualizado, Online: True",
+      "timestamp": "2026-03-29T15:12:13.334734"
+    },
+    {
+      "test": "Driver Earnings",
+      "success": true,
+      "details": "Total: 0 Kz, Trips: 0",
+      "timestamp": "2026-03-29T15:12:13.379102"
+    },
+    {
+      "test": "Admin Login",
+      "success": true,
+      "details": "Role: admin, Name: Administrador PMC",
+      "timestamp": "2026-03-29T15:12:13.648425"
+    },
+    {
+      "test": "Admin Dashboard",
+      "success": true,
+      "details": "Users: 5, Trips: 0",
+      "timestamp": "2026-03-29T15:12:13.700673"
+    },
+    {
+      "test": "Admin Commission Update",
+      "success": true,
+      "details": "Updated from 7.000000000000001% to 8.5%",
+      "timestamp": "2026-03-29T15:12:13.796618"
+    },
+    {
+      "test": "General - Logout",
+      "success": true,
+      "details": "Sess\u00e3o terminada com sucesso",
+      "timestamp": "2026-03-29T15:12:13.843355"
+    }
+  ],
+  "timestamp": "2026-03-29T15:12:13.843376"
+}
